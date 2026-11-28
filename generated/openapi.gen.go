@@ -263,6 +263,24 @@ func (e HealthEnum) Valid() bool {
 	}
 }
 
+// Defines values for KindEnum.
+const (
+	KindEnumConversation KindEnum = "conversation"
+	KindEnumWorkflowRun  KindEnum = "workflow_run"
+)
+
+// Valid indicates whether the value is a known member of the KindEnum enum.
+func (e KindEnum) Valid() bool {
+	switch e {
+	case KindEnumConversation:
+		return true
+	case KindEnumWorkflowRun:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for LifecycleEnum.
 const (
 	Active       LifecycleEnum = "active"
@@ -1517,6 +1535,40 @@ type InputField struct {
 	Required             *bool   `json:"required,omitempty"`
 }
 
+// JobGroupSummary The jobs of one workflow run or one support conversation, as one row.
+type JobGroupSummary struct {
+	// FailedCount How many of those jobs failed
+	FailedCount int `json:"failed_count"`
+
+	// Id Pass as `group_id` to list the group's jobs
+	Id openapi_types.UUID `json:"id"`
+
+	// JobCount The group's jobs for this job's agent
+	JobCount int `json:"job_count"`
+
+	// Kind What the group is: a workflow run or a support conversation
+	//
+	// * `workflow_run` - workflow_run
+	// * `conversation` - conversation
+	Kind KindEnum `json:"kind"`
+
+	// Label The workflow and short run ID ("Customer review · Run 7c2e91"), or the channel and ticket number ("Zendesk #4567")
+	Label string `json:"label"`
+
+	// Phase A conversation's phase: conversation, investigation_triggered, actioned or auto_closed
+	Phase     *string             `json:"phase"`
+	RunId     *openapi_types.UUID `json:"run_id"`
+	SessionId *openapi_types.UUID `json:"session_id"`
+
+	// StatusCode A workflow run's status code
+	StatusCode *int `json:"status_code"`
+
+	// SupportAgentId The support agent whose conversation it is
+	SupportAgentId *openapi_types.UUID `json:"support_agent_id"`
+	WorkflowId     *openapi_types.UUID `json:"workflow_id"`
+	WorkflowName   *string             `json:"workflow_name"`
+}
+
 // JobInput Serializer for individual job input data
 type JobInput struct {
 	// DataType The data type of the input
@@ -1534,6 +1586,10 @@ type JobInput struct {
 	// Value The input value
 	Value string `json:"value"`
 }
+
+// KindEnum * `workflow_run` - workflow_run
+// * `conversation` - conversation
+type KindEnum string
 
 // LifecycleEnum * `active` - Active
 // * `archived` - Archived
@@ -1556,7 +1612,10 @@ type ListAgentJob struct {
 	DurationMs     *int                    `json:"duration_ms,omitempty"`
 	Evaluation     *AgentJobEvaluation     `json:"evaluation,omitempty"`
 	FeedbackReview *AgentJobFeedbackNested `json:"feedback_review,omitempty"`
-	Id             *openapi_types.UUID     `json:"id,omitempty"`
+
+	// Group The workflow run or support conversation this job belongs to, if any
+	Group *JobGroupSummary    `json:"group,omitempty"`
+	Id    *openapi_types.UUID `json:"id,omitempty"`
 
 	// JobInputs List of input data provided to the agent job
 	JobInputs     *[]JobInput `json:"job_inputs,omitempty"`
@@ -2660,8 +2719,14 @@ type AgentsJobsListParams struct {
 	CreatedFrom     *time.Time `form:"created_from,omitempty" json:"created_from,omitempty"`
 	CreatedTo       *time.Time `form:"created_to,omitempty" json:"created_to,omitempty"`
 	ExcludeMetadata *string    `form:"exclude_metadata,omitempty" json:"exclude_metadata,omitempty"`
-	JobId           *string    `form:"job_id,omitempty" json:"job_id,omitempty"`
-	JobInputs       *string    `form:"job_inputs,omitempty" json:"job_inputs,omitempty"`
+
+	// GroupId Only this group's jobs (a workflow run or a support conversation).
+	GroupId *openapi_types.UUID `form:"group_id,omitempty" json:"group_id,omitempty"`
+
+	// Grouped One row per job group: a group's newest job for this agent stands in for its other jobs. Jobs outside a group are listed as usual.
+	Grouped   *bool   `form:"grouped,omitempty" json:"grouped,omitempty"`
+	JobId     *string `form:"job_id,omitempty" json:"job_id,omitempty"`
+	JobInputs *string `form:"job_inputs,omitempty" json:"job_inputs,omitempty"`
 
 	// Limit Maximum number of most-recent jobs to consider and count. Caps the reported total so pagination stays fast for agents with large job histories. Defaults to 100000; pass 0 for no cap (full count, slower).
 	Limit    *int    `form:"limit,omitempty" json:"limit,omitempty"`
@@ -8707,6 +8772,38 @@ func NewAgentsJobsListRequest(server string, agentId openapi_types.UUID, params 
 		if params.ExcludeMetadata != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "exclude_metadata", *params.ExcludeMetadata, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.GroupId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "group_id", *params.GroupId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Grouped != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "grouped", *params.Grouped, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
 				return nil, err
 			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
 				return nil, err

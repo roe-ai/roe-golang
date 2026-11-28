@@ -5,6 +5,15 @@ All notable changes to the Roe Go SDK will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.15] - 2026-11-28
+
+Built from roe-main release `1-1-8`.
+
+### Added
+
+- `client.Agents.AgentsJobsList` now accepts `generated.AgentsJobsListParams` with optional `GroupId` and `Grouped` query parameters, so callers can filter to one job group or request grouped results.
+- Added `generated.JobGroupSummary` and `generated.KindEnum`, and `generated.ListAgentJob` now includes the `Group` field so job list responses can include workflow-run or conversation grouping details.
+
 ## [1.3.14] - 2026-11-21
 
 Built from roe-main release `1-1-7`.
