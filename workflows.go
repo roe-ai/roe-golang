@@ -114,6 +114,22 @@ func (a *WorkflowsAPI) DeleteWithContext(ctx context.Context, workflowId string)
 	return a.httpClient.deleteWithContext(ctx, fmt.Sprintf("/v1/workflows/%s/", workflowId), query)
 }
 
+// Duplicate Create a copy of a workflow from its current version.
+func (a *WorkflowsAPI) Duplicate(workflowId string) (generated.WorkflowDetail, error) {
+	return a.DuplicateWithContext(context.Background(), workflowId)
+}
+
+// DuplicateWithContext Create a copy of a workflow from its current version.
+func (a *WorkflowsAPI) DuplicateWithContext(ctx context.Context, workflowId string) (generated.WorkflowDetail, error) {
+	query := map[string]string{}
+	query["organization_id"] = a.cfg.OrganizationID
+	var resp generated.WorkflowDetail
+	if err := a.httpClient.postJSONWithContext(ctx, fmt.Sprintf("/v1/workflows/%s/duplicate/", workflowId), nil, query, &resp); err != nil {
+		return generated.WorkflowDetail{}, err
+	}
+	return resp, nil
+}
+
 // ListVersions List versions of a workflow, newest first.
 func (a *WorkflowsAPI) ListVersions(workflowId string, page int, pageSize int) (generated.PaginatedWorkflowVersionList, error) {
 	return a.ListVersionsWithContext(context.Background(), workflowId, page, pageSize)
