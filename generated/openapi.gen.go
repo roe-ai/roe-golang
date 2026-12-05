@@ -649,7 +649,7 @@ type AgentEngineTypeList struct {
 
 // AgentExecutionRequest Agent execution request. In addition to `metadata`, every key of the agent's input definitions is accepted as a property (text value or file upload).
 type AgentExecutionRequest struct {
-	// Metadata Optional metadata stored as-is on the created agent job. A JSON-encoded object string is also accepted; null is treated the same as omitting the field (empty metadata). Only honored by the single-run endpoints — when this object is an item of the run-async-many `inputs` list, `metadata` is ignored.
+	// Metadata Optional metadata stored as-is on the created agent job. A JSON-encoded object string is also accepted; null is treated the same as omitting the field (empty metadata). Keys starting with `_roe` are refused. A run that reuses a cached job leaves that job's metadata as it is. Only honored by the single-run endpoints — when this object is an item of the run-async-many `inputs` list, `metadata` is ignored.
 	Metadata             *map[string]interface{} `json:"metadata,omitempty"`
 	AdditionalProperties map[string]interface{}  `json:"-"`
 }
@@ -852,6 +852,9 @@ type AgentRunAsyncManyRequest struct {
 
 	// MaxConcurrentJobs Optional cap on how many of these jobs run at once. The rest wait as pending and start as running jobs finish. Unset = no cap beyond the organization's concurrent job limit. An input that matches a job already in progress reuses that job, which keeps the cap it was started with.
 	MaxConcurrentJobs *int `json:"max_concurrent_jobs,omitempty"`
+
+	// Metadata Optional metadata put on every job this request creates, as a JSON object or JSON string. An input that matches an existing job reuses that job, which keeps the metadata it already has. Keys Roe manages (any `_roe` key, `batch_id`, `batch_metadata` and the grader keys) are left out without an error.
+	Metadata interface{} `json:"metadata,omitempty"`
 }
 
 // AgentStep defines model for AgentStep.
@@ -919,6 +922,9 @@ type AgentVersion struct {
 
 	// SupportsMemory True when this engine has a built-in memory profile, so memory profiles can be configured on it. Independent of whether memory is currently switched on.
 	SupportsMemory *bool `json:"supports_memory,omitempty"`
+
+	// ToolCount Agent tools this version's connector sources give it: the APIs each selects, or all its connection offers when it selects none. Every tool is sent to the model on each turn, and models choose worse past about 40. Null in lists, and when a Custom MCP source selects no tools, as only its server knows how many it lists.
+	ToolCount *int `json:"tool_count,omitempty"`
 
 	// VersionName Version name for the agent version. Defaults to 'unnamed version' if not provided.
 	VersionName string `json:"version_name"`
@@ -1097,9 +1103,11 @@ type Connection struct {
 
 	// Status * `active` - Active
 	// * `error` - Error
-	Status    *StatusEnum `json:"status,omitempty"`
-	UpdatedAt *time.Time  `json:"updated_at,omitempty"`
-	User      *int        `json:"user,omitempty"`
+	Status        *StatusEnum `json:"status,omitempty"`
+	UpdatedAt     *time.Time  `json:"updated_at,omitempty"`
+	User          *int        `json:"user,omitempty"`
+	VendorLogoUrl *string     `json:"vendor_logo_url,omitempty"`
+	VendorName    *string     `json:"vendor_name,omitempty"`
 }
 
 // ConnectionAuthenticationCheck defines model for ConnectionAuthenticationCheck.
@@ -1161,9 +1169,11 @@ type ConnectionList struct {
 
 	// Status * `active` - Active
 	// * `error` - Error
-	Status    *StatusEnum `json:"status,omitempty"`
-	UpdatedAt *time.Time  `json:"updated_at,omitempty"`
-	User      *int        `json:"user,omitempty"`
+	Status        *StatusEnum `json:"status,omitempty"`
+	UpdatedAt     *time.Time  `json:"updated_at,omitempty"`
+	User          *int        `json:"user,omitempty"`
+	VendorLogoUrl *string     `json:"vendor_logo_url,omitempty"`
+	VendorName    *string     `json:"vendor_name,omitempty"`
 }
 
 // ConnectionStep Calls one operation of a saved connection, such as an API lookup or a
@@ -3099,6 +3109,12 @@ type WorkflowsRetrieveParams struct {
 
 // WorkflowsPartialUpdateParams defines parameters for WorkflowsPartialUpdate.
 type WorkflowsPartialUpdateParams struct {
+	// OrganizationId Organization ID. This is required for access control. It can be provided via query or request body depending on the endpoint.
+	OrganizationId *openapi_types.UUID `form:"organization_id,omitempty" json:"organization_id,omitempty"`
+}
+
+// WorkflowsDuplicateCreateParams defines parameters for WorkflowsDuplicateCreate.
+type WorkflowsDuplicateCreateParams struct {
 	// OrganizationId Organization ID. This is required for access control. It can be provided via query or request body depending on the endpoint.
 	OrganizationId *openapi_types.UUID `form:"organization_id,omitempty" json:"organization_id,omitempty"`
 }
@@ -5572,6 +5588,9 @@ type ClientInterface interface {
 
 	WorkflowsPartialUpdate(ctx context.Context, workflowId openapi_types.UUID, params *WorkflowsPartialUpdateParams, body WorkflowsPartialUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// WorkflowsDuplicateCreate request
+	WorkflowsDuplicateCreate(ctx context.Context, workflowId openapi_types.UUID, params *WorkflowsDuplicateCreateParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// WorkflowsRunsList request
 	WorkflowsRunsList(ctx context.Context, workflowId openapi_types.UUID, params *WorkflowsRunsListParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -6862,6 +6881,18 @@ func (c *Client) WorkflowsPartialUpdateWithBody(ctx context.Context, workflowId 
 
 func (c *Client) WorkflowsPartialUpdate(ctx context.Context, workflowId openapi_types.UUID, params *WorkflowsPartialUpdateParams, body WorkflowsPartialUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewWorkflowsPartialUpdateRequest(c.Server, workflowId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) WorkflowsDuplicateCreate(ctx context.Context, workflowId openapi_types.UUID, params *WorkflowsDuplicateCreateParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewWorkflowsDuplicateCreateRequest(c.Server, workflowId, params)
 	if err != nil {
 		return nil, err
 	}
@@ -12371,6 +12402,62 @@ func NewWorkflowsPartialUpdateRequestWithBody(server string, workflowId openapi_
 	return req, nil
 }
 
+// NewWorkflowsDuplicateCreateRequest generates requests for WorkflowsDuplicateCreate
+func NewWorkflowsDuplicateCreateRequest(server string, workflowId openapi_types.UUID, params *WorkflowsDuplicateCreateParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "workflow_id", workflowId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/workflows/%s/duplicate/", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.OrganizationId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "organization_id", *params.OrganizationId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewWorkflowsRunsListRequest generates requests for WorkflowsRunsList
 func NewWorkflowsRunsListRequest(server string, workflowId openapi_types.UUID, params *WorkflowsRunsListParams) (*http.Request, error) {
 	var err error
@@ -13227,6 +13314,9 @@ type ClientWithResponsesInterface interface {
 	WorkflowsPartialUpdateWithBodyWithResponse(ctx context.Context, workflowId openapi_types.UUID, params *WorkflowsPartialUpdateParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*WorkflowsPartialUpdateResponse, error)
 
 	WorkflowsPartialUpdateWithResponse(ctx context.Context, workflowId openapi_types.UUID, params *WorkflowsPartialUpdateParams, body WorkflowsPartialUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*WorkflowsPartialUpdateResponse, error)
+
+	// WorkflowsDuplicateCreateWithResponse request
+	WorkflowsDuplicateCreateWithResponse(ctx context.Context, workflowId openapi_types.UUID, params *WorkflowsDuplicateCreateParams, reqEditors ...RequestEditorFn) (*WorkflowsDuplicateCreateResponse, error)
 
 	// WorkflowsRunsListWithResponse request
 	WorkflowsRunsListWithResponse(ctx context.Context, workflowId openapi_types.UUID, params *WorkflowsRunsListParams, reqEditors ...RequestEditorFn) (*WorkflowsRunsListResponse, error)
@@ -15324,6 +15414,45 @@ func (r WorkflowsPartialUpdateResponse) StatusCode() int {
 	return 0
 }
 
+type WorkflowsDuplicateCreateResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON201      *WorkflowDetail
+	JSON400      *struct {
+		union json.RawMessage
+	}
+	JSON404 *ErrorDetailResponse
+}
+type WorkflowsDuplicateCreate4000 map[string]WorkflowsDuplicateCreate_400_0_AdditionalProperties
+type WorkflowsDuplicateCreate40000 = []string
+type WorkflowsDuplicateCreate40001 = string
+type WorkflowsDuplicateCreate_400_0_AdditionalProperties struct {
+	union json.RawMessage
+}
+type WorkflowsDuplicateCreate4001 struct {
+	Detail string `json:"detail"`
+	Errors []struct {
+		Message string  `json:"message"`
+		StepId  *string `json:"step_id"`
+	} `json:"errors"`
+}
+
+// Status returns HTTPResponse.Status
+func (r WorkflowsDuplicateCreateResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r WorkflowsDuplicateCreateResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type WorkflowsRunsListResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -16450,6 +16579,15 @@ func (c *ClientWithResponses) WorkflowsPartialUpdateWithResponse(ctx context.Con
 		return nil, err
 	}
 	return ParseWorkflowsPartialUpdateResponse(rsp)
+}
+
+// WorkflowsDuplicateCreateWithResponse request returning *WorkflowsDuplicateCreateResponse
+func (c *ClientWithResponses) WorkflowsDuplicateCreateWithResponse(ctx context.Context, workflowId openapi_types.UUID, params *WorkflowsDuplicateCreateParams, reqEditors ...RequestEditorFn) (*WorkflowsDuplicateCreateResponse, error) {
+	rsp, err := c.WorkflowsDuplicateCreate(ctx, workflowId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseWorkflowsDuplicateCreateResponse(rsp)
 }
 
 // WorkflowsRunsListWithResponse request returning *WorkflowsRunsListResponse
@@ -19436,6 +19574,48 @@ func ParseWorkflowsPartialUpdateResponse(rsp *http.Response) (*WorkflowsPartialU
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest struct {
+			union json.RawMessage
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ErrorDetailResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseWorkflowsDuplicateCreateResponse parses an HTTP response from a WorkflowsDuplicateCreateWithResponse call
+func ParseWorkflowsDuplicateCreateResponse(rsp *http.Response) (*WorkflowsDuplicateCreateResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &WorkflowsDuplicateCreateResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest WorkflowDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
 		var dest struct {

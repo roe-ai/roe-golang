@@ -5,6 +5,17 @@ All notable changes to the Roe Go SDK will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.16] - 2026-12-05
+
+Built from roe-main release `1-1-9`.
+
+### Added
+
+- Added workflow duplication support via `client.Workflows.Duplicate`, and the generated raw operation `WorkflowsDuplicateCreate` / `WorkflowsDuplicateCreateWithResponse` for `POST /v1/workflows/{workflow_id}/duplicate/` using `generated.WorkflowsDuplicateCreateParams`.
+- `generated.AgentRunAsyncManyRequest` now supports an optional `Metadata` field, so you can attach request-level metadata when calling async many-run APIs.
+- `generated.AgentVersion` now includes the required `ToolCount` field.
+- `generated.Connection` and `generated.ConnectionList` now include the required fields `VendorLogoUrl` and `VendorName`.
+
 ## [1.3.15] - 2026-11-28
 
 Built from roe-main release `1-1-8`.

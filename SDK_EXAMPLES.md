@@ -1130,6 +1130,19 @@ if err != nil {
 }
 ```
 
+#### `workflows_duplicate_create`
+
+Duplicate a workflow
+
+```go
+result, err := client.Workflows.Duplicate(
+    "workflowId",
+)
+if err != nil {
+    log.Fatal(err)
+}
+```
+
 #### `workflows_versions_list`
 
 List workflow versions
