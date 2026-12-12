@@ -5,6 +5,15 @@ All notable changes to the Roe Go SDK will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.17] - 2026-12-12
+
+Built from roe-main release `1-1-10`.
+
+### Added
+
+- `generated.Connection` now includes the optional `AutoTestReads` field, so responses can indicate whether automatic testing of discovered reads is enabled for a connection.
+- You can now set `AutoTestReads` when creating or updating connections via `generated.CreateConnectionRequest`, `generated.PatchedUpdateConnectionRequest`, and `generated.UpdateConnectionRequest`.
+
 ## [1.3.16] - 2026-12-05
 
 Built from roe-main release `1-1-9`.

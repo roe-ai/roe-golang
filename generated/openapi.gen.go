@@ -1078,6 +1078,7 @@ type Condition struct {
 type Connection struct {
 	AccountLabel            *string                 `json:"account_label,omitempty"`
 	AuthConfig              *map[string]interface{} `json:"auth_config,omitempty"`
+	AutoTestReads           *bool                   `json:"auto_test_reads,omitempty"`
 	BrowserSessionExpiresAt *time.Time              `json:"browser_session_expires_at,omitempty"`
 	Config                  interface{}             `json:"config,omitempty"`
 
@@ -1273,7 +1274,10 @@ type ConnectorTypeEnum string
 // Accepts full config, splits into config (DB) and auth (Secrets Manager).
 type CreateConnectionRequest struct {
 	AuthConfig *map[string]interface{} `json:"auth_config,omitempty"`
-	Config     map[string]interface{}  `json:"config"`
+
+	// AutoTestReads Let Roe send discovered GET reads that are on to the vendor on its own to test them. Off, each read waits until a person tests it.
+	AutoTestReads *bool                  `json:"auto_test_reads,omitempty"`
+	Config        map[string]interface{} `json:"config"`
 
 	// ConnectorType * `snowflake` - SNOWFLAKE
 	// * `s3` - S3
@@ -1790,7 +1794,10 @@ type PatchedBaseAgentUpdateRequest struct {
 // handler. The serializer only does shape checks.
 type PatchedUpdateConnectionRequest struct {
 	AuthConfig *map[string]interface{} `json:"auth_config,omitempty"`
-	Config     *map[string]interface{} `json:"config,omitempty"`
+
+	// AutoTestReads Let Roe send discovered GET reads that are on to the vendor on its own to test them. Off, each read waits until a person tests it. Turning it on tests them right away.
+	AutoTestReads *bool                   `json:"auto_test_reads,omitempty"`
+	Config        *map[string]interface{} `json:"config,omitempty"`
 
 	// ConfirmInUse Save a config change that alters calls for agents or webhooks that already use the connection.
 	ConfirmInUse  *bool              `json:"confirm_in_use,omitempty"`
@@ -2285,7 +2292,10 @@ type TestConnectionCredentialsRequest struct {
 // handler. The serializer only does shape checks.
 type UpdateConnectionRequest struct {
 	AuthConfig *map[string]interface{} `json:"auth_config,omitempty"`
-	Config     *map[string]interface{} `json:"config,omitempty"`
+
+	// AutoTestReads Let Roe send discovered GET reads that are on to the vendor on its own to test them. Off, each read waits until a person tests it. Turning it on tests them right away.
+	AutoTestReads *bool                   `json:"auto_test_reads,omitempty"`
+	Config        *map[string]interface{} `json:"config,omitempty"`
 
 	// ConfirmInUse Save a config change that alters calls for agents or webhooks that already use the connection.
 	ConfirmInUse  *bool              `json:"confirm_in_use,omitempty"`
