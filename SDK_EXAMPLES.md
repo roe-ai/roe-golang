@@ -31,7 +31,7 @@ result, err := client.Agents.Create(
     "name",
     "engineClassID",
     []map[string]any{{"key": "text", "data_type": "text/plain"}},
-    map[string]any{"model": "gpt-5.5-2026-04-23"},
+    map[string]any{"model": "gpt-6.2-sol"},
     "versionName",
     "description",
 )
@@ -278,6 +278,7 @@ result, err := client.Agents.Update(
     "name",
     &[]bool{true}[0],
     &[]bool{true}[0],
+    &[]bool{true}[0],
 )
 if err != nil {
     log.Fatal(err)
@@ -292,6 +293,7 @@ Update a base agent.
 result, err := client.Agents.Replace(
     "agentID",
     "name",
+    &[]bool{true}[0],
     &[]bool{true}[0],
     &[]bool{true}[0],
 )
@@ -370,7 +372,7 @@ Create a new agent version.
 result, err := client.Agents.Versions.Create(
     "agentID",
     []map[string]any{{"key": "text", "data_type": "text/plain"}},
-    map[string]any{"model": "gpt-5.5-2026-04-23"},
+    map[string]any{"model": "gpt-6.2-sol"},
     "versionName",
     "description",
 )
