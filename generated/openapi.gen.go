@@ -215,18 +215,93 @@ func (e ConnectorTypeEnum) Valid() bool {
 	}
 }
 
+// Defines values for EntityTypeEnum.
+const (
+	Address       EntityTypeEnum = "address"
+	Company       EntityTypeEnum = "company"
+	Customer      EntityTypeEnum = "customer"
+	Device        EntityTypeEnum = "device"
+	Domain        EntityTypeEnum = "domain"
+	Email         EntityTypeEnum = "email"
+	IpAddress     EntityTypeEnum = "ip_address"
+	Merchant      EntityTypeEnum = "merchant"
+	PaymentMethod EntityTypeEnum = "payment_method"
+	Person        EntityTypeEnum = "person"
+	Phone         EntityTypeEnum = "phone"
+)
+
+// Valid indicates whether the value is a known member of the EntityTypeEnum enum.
+func (e EntityTypeEnum) Valid() bool {
+	switch e {
+	case Address:
+		return true
+	case Company:
+		return true
+	case Customer:
+		return true
+	case Device:
+		return true
+	case Domain:
+		return true
+	case Email:
+		return true
+	case IpAddress:
+		return true
+	case Merchant:
+		return true
+	case PaymentMethod:
+		return true
+	case Person:
+		return true
+	case Phone:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for GateKind.
 const (
-	GateKindFeedback GateKind = "feedback"
-	GateKindManual   GateKind = "manual"
+	GateKindCustomerReply GateKind = "customer_reply"
+	GateKindFeedback      GateKind = "feedback"
+	GateKindManual        GateKind = "manual"
 )
 
 // Valid indicates whether the value is a known member of the GateKind enum.
 func (e GateKind) Valid() bool {
 	switch e {
+	case GateKindCustomerReply:
+		return true
 	case GateKindFeedback:
 		return true
 	case GateKindManual:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GateOutcomeEnum.
+const (
+	GateOutcomeEnumCancelled  GateOutcomeEnum = "cancelled"
+	GateOutcomeEnumExpired    GateOutcomeEnum = "expired"
+	GateOutcomeEnumNoResponse GateOutcomeEnum = "no_response"
+	GateOutcomeEnumResolved   GateOutcomeEnum = "resolved"
+	GateOutcomeEnumRoundLimit GateOutcomeEnum = "round_limit"
+)
+
+// Valid indicates whether the value is a known member of the GateOutcomeEnum enum.
+func (e GateOutcomeEnum) Valid() bool {
+	switch e {
+	case GateOutcomeEnumCancelled:
+		return true
+	case GateOutcomeEnumExpired:
+		return true
+	case GateOutcomeEnumNoResponse:
+		return true
+	case GateOutcomeEnumResolved:
+		return true
+	case GateOutcomeEnumRoundLimit:
 		return true
 	default:
 		return false
@@ -240,6 +315,7 @@ const (
 	HealthEnumExpired        HealthEnum = "expired"
 	HealthEnumFailed         HealthEnum = "failed"
 	HealthEnumNeedsAttention HealthEnum = "needs_attention"
+	HealthEnumSignInRequired HealthEnum = "sign_in_required"
 	HealthEnumUnknown        HealthEnum = "unknown"
 )
 
@@ -255,6 +331,8 @@ func (e HealthEnum) Valid() bool {
 	case HealthEnumFailed:
 		return true
 	case HealthEnumNeedsAttention:
+		return true
+	case HealthEnumSignInRequired:
 		return true
 	case HealthEnumUnknown:
 		return true
@@ -314,6 +392,27 @@ func (e ModeEnum) Valid() bool {
 	case Append:
 		return true
 	case Combine:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OnEnum.
+const (
+	Approval      OnEnum = "approval"
+	CustomerReply OnEnum = "customer_reply"
+	Review        OnEnum = "review"
+)
+
+// Valid indicates whether the value is a known member of the OnEnum enum.
+func (e OnEnum) Valid() bool {
+	switch e {
+	case Approval:
+		return true
+	case CustomerReply:
+		return true
+	case Review:
 		return true
 	default:
 		return false
@@ -403,16 +502,16 @@ func (e ReviewStatusEnum) Valid() bool {
 
 // Defines values for SkillGenerationStateEnum.
 const (
-	SkillGenerationStateEnumFailed     SkillGenerationStateEnum = "failed"
-	SkillGenerationStateEnumGenerating SkillGenerationStateEnum = "generating"
+	Failed     SkillGenerationStateEnum = "failed"
+	Generating SkillGenerationStateEnum = "generating"
 )
 
 // Valid indicates whether the value is a known member of the SkillGenerationStateEnum enum.
 func (e SkillGenerationStateEnum) Valid() bool {
 	switch e {
-	case SkillGenerationStateEnumFailed:
+	case Failed:
 		return true
-	case SkillGenerationStateEnumGenerating:
+	case Generating:
 		return true
 	default:
 		return false
@@ -506,6 +605,30 @@ func (e TableQueryStatusEnum) Valid() bool {
 	case STARTED:
 		return true
 	case SUCCESS:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WebsiteSignInStatusEnum.
+const (
+	NeedsPerson WebsiteSignInStatusEnum = "needs_person"
+	Ready       WebsiteSignInStatusEnum = "ready"
+	SignedOut   WebsiteSignInStatusEnum = "signed_out"
+	SigningIn   WebsiteSignInStatusEnum = "signing_in"
+)
+
+// Valid indicates whether the value is a known member of the WebsiteSignInStatusEnum enum.
+func (e WebsiteSignInStatusEnum) Valid() bool {
+	switch e {
+	case NeedsPerson:
+		return true
+	case Ready:
+		return true
+	case SignedOut:
+		return true
+	case SigningIn:
 		return true
 	default:
 		return false
@@ -664,6 +787,21 @@ type AgentInputDefinition struct {
 
 	// Description Description of what this input is for
 	Description string `json:"description"`
+
+	// EntityType The kind of entity this input identifies, from one list for every agent, so lessons about the same merchant or phone are found by its ID. Null: the input identifies no entity. Left out while undecided: on engines that support memory, a model guesses it in the background shortly after the agent or version is created.
+	//
+	// * `merchant` - merchant
+	// * `customer` - customer
+	// * `company` - company
+	// * `person` - person
+	// * `phone` - phone
+	// * `email` - email
+	// * `domain` - domain
+	// * `address` - address
+	// * `payment_method` - payment_method
+	// * `device` - device
+	// * `ip_address` - ip_address
+	EntityType *EntityTypeEnum `json:"entity_type,omitempty"`
 
 	// Example An example value for this input
 	Example *string `json:"example,omitempty"`
@@ -920,6 +1058,9 @@ type AgentVersion struct {
 	PostActions *[]PostActionSpec `json:"post_actions,omitempty"`
 	Readonly    *bool             `json:"readonly,omitempty"`
 
+	// SupportsLessons True when this engine learns lessons from feedback; other engines keep memories.
+	SupportsLessons *bool `json:"supports_lessons,omitempty"`
+
 	// SupportsMemory True when this engine has a built-in memory profile, so memory profiles can be configured on it. Independent of whether memory is currently switched on.
 	SupportsMemory *bool `json:"supports_memory,omitempty"`
 
@@ -938,7 +1079,7 @@ type AgentVersionCreateRequest struct {
 	// EngineConfig Engine configuration as a dictionary of string key-value pairs.
 	EngineConfig interface{} `json:"engine_config,omitempty"`
 
-	// InputDefinitions List of input definitions for this agent version. Engines with fixed job inputs (the policy-aware investigation engines) accept only the keys they declare; any additional key is rejected. Per-case detail belongs inside the value of an accepted field, which is free text.
+	// InputDefinitions List of input definitions for this agent version. Engines with fixed job inputs (the policy-aware investigation engines) accept only the keys they declare; any additional key is rejected. Per-case detail belongs inside the value of an accepted field, which is free text. Each may carry an entity_type (see AgentInputDefinition); left out, Roe marks it in the background on engines that support memory.
 	InputDefinitions interface{} `json:"input_definitions,omitempty"`
 
 	// PostActions Connector write actions for this version. Omitted: the new version keeps the current version's actions. A list: those become the new version's actions. []: the new version has none.
@@ -963,14 +1104,18 @@ type ApiErrorResponse struct {
 	Error string `json:"error"`
 }
 
-// ApprovalBlock Steps that run once someone approves the agent step just before.
+// ApprovalBlock Steps that run once the gate opens on an agent step's result: the step
+// just before, or the one “source“ names.
 type ApprovalBlock struct {
-	// Approval What opens a gate: an org admin's explicit approval (manual) or the
-	// reviewer's verdict decision on the source agent's result (feedback).
-	Approval *GateKind                  `json:"approval,omitempty"`
-	Id       string                     `json:"id"`
-	Kind     string                     `json:"kind"`
-	Steps    []ApprovalBlock_Steps_Item `json:"steps"`
+	// Approval What opens a gate: an org admin's explicit approval (manual), the
+	// reviewer's verdict decision on the source agent's result (feedback), or a
+	// customer's case decided over a support conversation (customer_reply).
+	Approval      *GateKind                  `json:"approval,omitempty"`
+	CustomerReply *CustomerReplySettings     `json:"customer_reply,omitempty"`
+	Id            string                     `json:"id"`
+	Kind          string                     `json:"kind"`
+	Source        *string                    `json:"source,omitempty"`
+	Steps         []ApprovalBlock_Steps_Item `json:"steps"`
 }
 
 // ApprovalBlock_Steps_Item defines model for ApprovalBlock.steps.Item.
@@ -1004,9 +1149,15 @@ type BaseAgent struct {
 	// JobCount Served job count: cached baseline + live delta, annotated by the views
 	// as ``job_count``. ``None`` when stats weren't fetched (the list can be
 	// requested with ``include_job_stats=false``; use /agents/job-stats/).
-	JobCount      *int       `json:"job_count,omitempty"`
-	MostRecentJob *time.Time `json:"most_recent_job,omitempty"`
-	Name          string     `json:"name"`
+	JobCount *int `json:"job_count,omitempty"`
+
+	// LearnFromPastJobs Whether the agent learns from its past jobs, for example which sellers share a phone. Off: it gets no lessons found in past jobs. Default true.
+	LearnFromPastJobs *bool `json:"learn_from_past_jobs,omitempty"`
+
+	// LessonsRequireConfirm Whether lessons the agent learns from feedback will wait for a person to confirm them before the agent uses them; it has no effect yet. Only an organization admin, or an API key an admin created, can change it. Default false.
+	LessonsRequireConfirm *bool      `json:"lessons_require_confirm,omitempty"`
+	MostRecentJob         *time.Time `json:"most_recent_job,omitempty"`
+	Name                  string     `json:"name"`
 
 	// OrganizationId Organization ID that owns this agent.
 	OrganizationId       openapi_types.UUID        `json:"organization_id"`
@@ -1026,7 +1177,7 @@ type BaseAgentCreateRequest struct {
 	// EngineConfig Engine configuration for the first version.
 	EngineConfig interface{} `json:"engine_config,omitempty"`
 
-	// InputDefinitions Input definitions for the first version. Engines with fixed job inputs (the policy-aware investigation engines) accept only the keys they declare; any additional key is rejected. Per-case detail belongs inside the value of an accepted field, which is free text.
+	// InputDefinitions Input definitions for the first version. Engines with fixed job inputs (the policy-aware investigation engines) accept only the keys they declare; any additional key is rejected. Per-case detail belongs inside the value of an accepted field, which is free text. Each may carry an entity_type (see AgentInputDefinition); left out, Roe marks it in the background on engines that support memory.
 	InputDefinitions interface{} `json:"input_definitions,omitempty"`
 
 	// Name Name of the base agent.
@@ -1046,6 +1197,12 @@ type BaseAgentUpdateRequest struct {
 
 	// DisableCache Whether to disable job cache fetching for this agent.
 	DisableCache *bool `json:"disable_cache,omitempty"`
+
+	// LearnFromPastJobs Whether the agent learns from its past jobs, for example which sellers share a phone. Off: it gets no lessons found in past jobs. Default true.
+	LearnFromPastJobs *bool `json:"learn_from_past_jobs,omitempty"`
+
+	// LessonsRequireConfirm Whether lessons the agent learns from feedback will wait for a person to confirm them before the agent uses them; it has no effect yet. Only an organization admin, or an API key an admin created, can change it. Default false.
+	LessonsRequireConfirm *bool `json:"lessons_require_confirm,omitempty"`
 
 	// Name New name for the agent. Must not be empty if provided.
 	Name *string `json:"name,omitempty"`
@@ -1074,21 +1231,39 @@ type Condition struct {
 // Connection Serializer for Connection model.
 // Returns:
 // - config: Non-sensitive config from DB
-// - auth_config: Manual credentials, or safe metadata for managed Zendesk OAuth
+// - auth_config: Public auth metadata and *_configured indicators (never secrets)
 type Connection struct {
-	AccountLabel            *string                 `json:"account_label,omitempty"`
+	AccountLabel *string `json:"account_label,omitempty"`
+
+	// ApisBroken How many of its APIs that are on fail when agents use them, with no stand-in answering for them.
+	ApisBroken *int `json:"apis_broken,omitempty"`
+
+	// ApisDiscoveryRun The discovery run the connection's APIs last came from, or null when Roe didn't discover them.
+	ApisDiscoveryRun *openapi_types.UUID `json:"apis_discovery_run,omitempty"`
+
+	// ApisGoingAway How many of its APIs that are on the vendor says are going away. Turning one off ends its notice.
+	ApisGoingAway *int `json:"apis_going_away,omitempty"`
+
+	// ApisOnStandIn How many of its hand-coded reads that are on are broken, with a stand-in from the vendor's spec answering for them.
+	ApisOnStandIn *int `json:"apis_on_stand_in,omitempty"`
+
+	// ApisUsed Whether agents have used any of its APIs that are on, so their health says more than a check of the connection that never ran.
+	ApisUsed                *bool                   `json:"apis_used,omitempty"`
 	AuthConfig              *map[string]interface{} `json:"auth_config,omitempty"`
 	AutoTestReads           *bool                   `json:"auto_test_reads,omitempty"`
 	BrowserSessionExpiresAt *time.Time              `json:"browser_session_expires_at,omitempty"`
 	Config                  interface{}             `json:"config,omitempty"`
 
 	// ConnectorDisplayName Get the display name for the connector type.
-	ConnectorDisplayName           *string             `json:"connector_display_name,omitempty"`
-	ConnectorType                  string              `json:"connector_type"`
-	CreatedAt                      *time.Time          `json:"created_at,omitempty"`
-	CredentialsConfigured          *bool               `json:"credentials_configured,omitempty"`
-	CredentialsExpireAt            *time.Time          `json:"credentials_expire_at,omitempty"`
-	Description                    *string             `json:"description,omitempty"`
+	ConnectorDisplayName  *string    `json:"connector_display_name,omitempty"`
+	ConnectorType         string     `json:"connector_type"`
+	CreatedAt             *time.Time `json:"created_at,omitempty"`
+	CredentialsConfigured *bool      `json:"credentials_configured,omitempty"`
+	CredentialsExpireAt   *time.Time `json:"credentials_expire_at,omitempty"`
+	Description           *string    `json:"description,omitempty"`
+
+	// DiscoveryRun The discovery run that found the way the connection signs in, or null when it signs in another way.
+	DiscoveryRun                   *openapi_types.UUID `json:"discovery_run,omitempty"`
 	DynamicInputTestDisabledReason *string             `json:"dynamic_input_test_disabled_reason,omitempty"`
 	DynamicInputs                  *map[string]string  `json:"dynamic_inputs,omitempty"`
 	Health                         *HealthEnum         `json:"health,omitempty"`
@@ -1109,6 +1284,9 @@ type Connection struct {
 	User          *int        `json:"user,omitempty"`
 	VendorLogoUrl *string     `json:"vendor_logo_url,omitempty"`
 	VendorName    *string     `json:"vendor_name,omitempty"`
+
+	// WebsiteSignIn The sign-in Roe keeps for a connection that signs in to the vendor's website; null for other connections.
+	WebsiteSignIn *WebsiteSignIn `json:"website_sign_in,omitempty"`
 }
 
 // ConnectionAuthenticationCheck defines model for ConnectionAuthenticationCheck.
@@ -1142,8 +1320,20 @@ type ConnectionDeleteErrorResponse struct {
 // ConnectionList Lightweight serializer for listing connections.
 // Returns metadata without fetching credentials from Secrets Manager.
 type ConnectionList struct {
-	AccountLabel *string     `json:"account_label,omitempty"`
-	Config       interface{} `json:"config,omitempty"`
+	AccountLabel *string `json:"account_label,omitempty"`
+
+	// ApisBroken How many of its APIs that are on fail when agents use them, with no stand-in answering for them.
+	ApisBroken *int `json:"apis_broken,omitempty"`
+
+	// ApisGoingAway How many of its APIs that are on the vendor says are going away. Turning one off ends its notice.
+	ApisGoingAway *int `json:"apis_going_away,omitempty"`
+
+	// ApisOnStandIn How many of its hand-coded reads that are on are broken, with a stand-in from the vendor's spec answering for them.
+	ApisOnStandIn *int `json:"apis_on_stand_in,omitempty"`
+
+	// ApisUsed Whether agents have used any of its APIs that are on, so their health says more than a check of the connection that never ran.
+	ApisUsed *bool       `json:"apis_used,omitempty"`
+	Config   interface{} `json:"config,omitempty"`
 
 	// ConnectorDisplayName Get the display name for the connector type.
 	ConnectorDisplayName           *string             `json:"connector_display_name,omitempty"`
@@ -1415,6 +1605,17 @@ type CreateSkillSetVersionRequest struct {
 	VersionName *string `json:"version_name,omitempty"`
 }
 
+// CustomerReplySettings Where a customer_reply gate waits, and when it stops waiting.
+type CustomerReplySettings struct {
+	CaseData         *map[string]string `json:"case_data,omitempty"`
+	ConversationId   string             `json:"conversation_id"`
+	KeepWaiting      *[]string          `json:"keep_waiting,omitempty"`
+	RoundLimit       *int               `json:"round_limit,omitempty"`
+	SupportAgentId   string             `json:"support_agent_id"`
+	UndecidedVerdict *string            `json:"undecided_verdict,omitempty"`
+	WaitDays         *int               `json:"wait_days,omitempty"`
+}
+
 // DependentAgentInfo An agent version that references a policy (see get_agents_using_policy).
 type DependentAgentInfo struct {
 	AgentName   string             `json:"agent_name"`
@@ -1444,6 +1645,19 @@ type EditFieldsStep struct {
 	Kind   string            `json:"kind"`
 }
 
+// EntityTypeEnum * `merchant` - merchant
+// * `customer` - customer
+// * `company` - company
+// * `person` - person
+// * `phone` - phone
+// * `email` - email
+// * `domain` - domain
+// * `address` - address
+// * `payment_method` - payment_method
+// * `device` - device
+// * `ip_address` - ip_address
+type EntityTypeEnum string
+
 // ErrorDetailResponse DRF default error body: NotFound, PermissionDenied, Http404, etc.
 type ErrorDetailResponse struct {
 	// Detail Human-readable error detail
@@ -1465,9 +1679,17 @@ type ForEachBlock_Steps_Item struct {
 	union json.RawMessage
 }
 
-// GateKind What opens a gate: an org admin's explicit approval (manual) or the
-// reviewer's verdict decision on the source agent's result (feedback).
+// GateKind What opens a gate: an org admin's explicit approval (manual), the
+// reviewer's verdict decision on the source agent's result (feedback), or a
+// customer's case decided over a support conversation (customer_reply).
 type GateKind string
+
+// GateOutcomeEnum * `resolved` - resolved
+// * `no_response` - no_response
+// * `round_limit` - round_limit
+// * `cancelled` - cancelled
+// * `expired` - expired
+type GateOutcomeEnum string
 
 // GenerateSkillSetVersionRequest Request to author the next version of a skill set with an agent.
 //
@@ -1513,6 +1735,7 @@ type GenerateSkillSetVersionResponse struct {
 }
 
 // HealthEnum * `connecting` - Connecting
+// * `sign_in_required` - Sign-in required
 // * `expired` - Expired
 // * `needs_attention` - Needs attention
 // * `failed` - Failed
@@ -1551,6 +1774,15 @@ type InputField struct {
 
 // JobGroupSummary The jobs of one workflow run or one support conversation, as one row.
 type JobGroupSummary struct {
+	// CaseOutcome How the case of the wait for customer reply a workflow run's result comes from ended. Null while it waits, for runs without one, and for conversations.
+	//
+	// * `resolved` - resolved
+	// * `no_response` - no_response
+	// * `round_limit` - round_limit
+	// * `cancelled` - cancelled
+	// * `expired` - expired
+	CaseOutcome *GateOutcomeEnum `json:"case_outcome"`
+
 	// FailedCount How many of those jobs failed
 	FailedCount int `json:"failed_count"`
 
@@ -1566,7 +1798,7 @@ type JobGroupSummary struct {
 	// * `conversation` - conversation
 	Kind KindEnum `json:"kind"`
 
-	// Label The workflow and short run ID ("Customer review · Run 7c2e91"), or the channel and ticket number ("Zendesk #4567")
+	// Label The workflow and short run ID ("Customer review · Run 7c2e91d4"), or the channel and ticket number ("Zendesk #4567")
 	Label string `json:"label"`
 
 	// Phase A conversation's phase: conversation, investigation_triggered, actioned or auto_closed
@@ -1579,8 +1811,11 @@ type JobGroupSummary struct {
 
 	// SupportAgentId The support agent whose conversation it is
 	SupportAgentId *openapi_types.UUID `json:"support_agent_id"`
-	WorkflowId     *openapi_types.UUID `json:"workflow_id"`
-	WorkflowName   *string             `json:"workflow_name"`
+
+	// Verdict A workflow run's final verdict, once the wait for customer reply its result comes from has ended
+	Verdict      *string             `json:"verdict"`
+	WorkflowId   *openapi_types.UUID `json:"workflow_id"`
+	WorkflowName *string             `json:"workflow_name"`
 }
 
 // JobInput Serializer for individual job input data
@@ -1663,6 +1898,11 @@ type MessageResponse struct {
 
 // ModeEnum defines model for ModeEnum.
 type ModeEnum string
+
+// OnEnum * `approval` - approval
+// * `review` - review
+// * `customer_reply` - customer_reply
+type OnEnum string
 
 // OperatorEnum defines model for OperatorEnum.
 type OperatorEnum string
@@ -1775,6 +2015,12 @@ type PatchedBaseAgentUpdateRequest struct {
 
 	// DisableCache Whether to disable job cache fetching for this agent.
 	DisableCache *bool `json:"disable_cache,omitempty"`
+
+	// LearnFromPastJobs Whether the agent learns from its past jobs, for example which sellers share a phone. Off: it gets no lessons found in past jobs. Default true.
+	LearnFromPastJobs *bool `json:"learn_from_past_jobs,omitempty"`
+
+	// LessonsRequireConfirm Whether lessons the agent learns from feedback will wait for a person to confirm them before the agent uses them; it has no effect yet. Only an organization admin, or an API key an admin created, can change it. Default false.
+	LessonsRequireConfirm *bool `json:"lessons_require_confirm,omitempty"`
 
 	// Name New name for the agent. Must not be empty if provided.
 	Name *string `json:"name,omitempty"`
@@ -2236,10 +2482,13 @@ type TableUploadResponse struct {
 
 // TestConnection Serializer for connection test response.
 type TestConnection struct {
-	Checks   *ConnectionAuthenticationChecks `json:"checks,omitempty"`
-	Message  string                          `json:"message"`
-	Success  bool                            `json:"success"`
-	TestedAt time.Time                       `json:"tested_at"`
+	Checks  *ConnectionAuthenticationChecks `json:"checks,omitempty"`
+	Message string                          `json:"message"`
+
+	// ProvesCredentials False when a pass shows only that the service answered, not that the credentials work. True when there are none to check.
+	ProvesCredentials *bool     `json:"proves_credentials,omitempty"`
+	Success           bool      `json:"success"`
+	TestedAt          time.Time `json:"tested_at"`
 }
 
 // TestConnectionCredentialsRequest Serializer for testing connector credentials without saving a connection.
@@ -2363,6 +2612,26 @@ type UserInfo struct {
 	LastName    *string             `json:"last_name,omitempty"`
 }
 
+// WebsiteSignIn defines model for WebsiteSignIn.
+type WebsiteSignIn struct {
+	Reason string `json:"reason"`
+	Site   string `json:"site"`
+
+	// Status needs_person when Roe can't sign back in on its own.
+	//
+	// * `ready` - Ready
+	// * `signing_in` - Signing in
+	// * `signed_out` - Signed out
+	// * `needs_person` - Needs a person
+	Status WebsiteSignInStatusEnum `json:"status"`
+}
+
+// WebsiteSignInStatusEnum * `ready` - Ready
+// * `signing_in` - Signing in
+// * `signed_out` - Signed out
+// * `needs_person` - Needs a person
+type WebsiteSignInStatusEnum string
+
 // Workflow defines model for Workflow.
 type Workflow struct {
 	// AgentId The workflow's id as an agent. Calling a workflow by it is deprecated; the agent_id filter finds the workflow it belongs to.
@@ -2428,14 +2697,19 @@ type WorkflowRun struct {
 	ErrorMessage *string            `json:"error_message"`
 	Id           openapi_types.UUID `json:"id"`
 
-	// Status * `pending` - pending
+	// Status A run paused at a gate is running until the part after the gate finishes; waiting says what it waits on.
+	//
+	// * `pending` - pending
 	// * `running` - running
 	// * `succeeded` - succeeded
 	// * `failed` - failed
 	// * `cancelled` - cancelled
-	Status     WorkflowRunStatusEnum `json:"status"`
-	VersionId  *openapi_types.UUID   `json:"version_id"`
-	WorkflowId openapi_types.UUID    `json:"workflow_id"`
+	Status    WorkflowRunStatusEnum `json:"status"`
+	VersionId *openapi_types.UUID   `json:"version_id"`
+
+	// Waiting Set while a gate holds part of the run: what it waits on.
+	Waiting    *WorkflowRunWaiting `json:"waiting"`
+	WorkflowId openapi_types.UUID  `json:"workflow_id"`
 }
 
 // WorkflowRunBatch defines model for WorkflowRunBatch.
@@ -2472,18 +2746,23 @@ type WorkflowRunDetail struct {
 	Id           openapi_types.UUID `json:"id"`
 	Inputs       interface{}        `json:"inputs"`
 
-	// Outputs The result step's output, once the run has finished.
+	// Outputs The result step's output, once the run has finished. When the result is a Wait for customer reply step: the final review plus how the wait ended (outcome) once the case is decided, or the review it waits on when the case never went to the customer.
 	Outputs *[]interface{} `json:"outputs"`
 
-	// Status * `pending` - pending
+	// Status A run paused at a gate is running until the part after the gate finishes; waiting says what it waits on.
+	//
+	// * `pending` - pending
 	// * `running` - running
 	// * `succeeded` - succeeded
 	// * `failed` - failed
 	// * `cancelled` - cancelled
-	Status     WorkflowRunStatusEnum `json:"status"`
-	Steps      []StepRun             `json:"steps"`
-	VersionId  *openapi_types.UUID   `json:"version_id"`
-	WorkflowId openapi_types.UUID    `json:"workflow_id"`
+	Status    WorkflowRunStatusEnum `json:"status"`
+	Steps     []StepRun             `json:"steps"`
+	VersionId *openapi_types.UUID   `json:"version_id"`
+
+	// Waiting Set while a gate holds part of the run: what it waits on.
+	Waiting    *WorkflowRunWaiting `json:"waiting"`
+	WorkflowId openapi_types.UUID  `json:"workflow_id"`
 }
 
 // WorkflowRunStatusEnum * `pending` - pending
@@ -2492,6 +2771,28 @@ type WorkflowRunDetail struct {
 // * `failed` - failed
 // * `cancelled` - cancelled
 type WorkflowRunStatusEnum string
+
+// WorkflowRunWaiting defines model for WorkflowRunWaiting.
+type WorkflowRunWaiting struct {
+	// GateId The gate holding the run.
+	GateId openapi_types.UUID `json:"gate_id"`
+
+	// On What the run waits on: a person's approval, a reviewer's verdict, or a customer's reply.
+	//
+	// * `approval` - approval
+	// * `review` - review
+	// * `customer_reply` - customer_reply
+	On OnEnum `json:"on"`
+
+	// SessionId For a customer reply: the support conversation, once it exists.
+	SessionId *openapi_types.UUID `json:"session_id"`
+
+	// Since When it started waiting.
+	Since time.Time `json:"since"`
+
+	// SupportAgentId For a customer reply: the support agent handling the conversation.
+	SupportAgentId *openapi_types.UUID `json:"support_agent_id"`
+}
 
 // WorkflowVersion defines model for WorkflowVersion.
 type WorkflowVersion struct {
@@ -2634,7 +2935,7 @@ type AgentsJobsArtifactsResultRetrieveParams struct {
 
 // AgentsJobsReferencesRetrieveParams defines parameters for AgentsJobsReferencesRetrieve.
 type AgentsJobsReferencesRetrieveParams struct {
-	// Download Set true to receive a Content-Disposition attachment header.
+	// Download Set true to receive a Content-Disposition attachment header. Files that browsers can't open safely, and PDFs, always have one.
 	Download *bool `form:"download,omitempty" json:"download,omitempty"`
 }
 
