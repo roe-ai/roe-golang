@@ -5,6 +5,21 @@ All notable changes to the Roe Go SDK will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.18] - 2026-12-22
+
+Built from roe-main release `1-1-11`.
+
+### Added
+
+- Read whether an agent learns from past jobs through `generated.BaseAgent.LearnFromPastJobs`, and configure it through the optional `LearnFromPastJobs` field on `generated.BaseAgentUpdateRequest` or `generated.PatchedBaseAgentUpdateRequest`. Check `generated.AgentVersion.SupportsLessons` to see whether the engine supports learning lessons from feedback.
+- Configure a customer-reply gate on `generated.ApprovalBlock` by setting `Approval` to `generated.GateKindCustomerReply` and providing `generated.CustomerReplySettings` in the optional `CustomerReply` field. Use the optional `Source` field to name the agent step whose result the gate uses.
+- Read `Waiting` on `generated.WorkflowRun` and `generated.WorkflowRunDetail` to see which gate is holding a run. The new `generated.WorkflowRunWaiting` model uses `generated.OnEnum` to distinguish waits for approval, review, or a customer reply.
+- Read `CaseOutcome` and `Verdict` on `generated.JobGroupSummary` to see how a customer-reply wait ended and what final verdict the workflow run reached. `CaseOutcome` uses the new `generated.GateOutcomeEnum` type.
+
+### Changed
+
+- **Breaking.** Update calls to `client.Agents.Replace` and `client.Agents.Update` to pass the new required `learnFromPastJobs` argument (`*bool`).
+
 ## [1.3.17] - 2026-12-12
 
 Built from roe-main release `1-1-10`.
