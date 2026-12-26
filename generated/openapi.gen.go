@@ -263,24 +263,6 @@ func (e HealthEnum) Valid() bool {
 	}
 }
 
-// Defines values for KindEnum.
-const (
-	KindEnumConversation KindEnum = "conversation"
-	KindEnumWorkflowRun  KindEnum = "workflow_run"
-)
-
-// Valid indicates whether the value is a known member of the KindEnum enum.
-func (e KindEnum) Valid() bool {
-	switch e {
-	case KindEnumConversation:
-		return true
-	case KindEnumWorkflowRun:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for LifecycleEnum.
 const (
 	Active       LifecycleEnum = "active"
@@ -649,7 +631,7 @@ type AgentEngineTypeList struct {
 
 // AgentExecutionRequest Agent execution request. In addition to `metadata`, every key of the agent's input definitions is accepted as a property (text value or file upload).
 type AgentExecutionRequest struct {
-	// Metadata Optional metadata stored as-is on the created agent job. A JSON-encoded object string is also accepted; null is treated the same as omitting the field (empty metadata). Keys starting with `_roe` are refused. A run that reuses a cached job leaves that job's metadata as it is. Only honored by the single-run endpoints — when this object is an item of the run-async-many `inputs` list, `metadata` is ignored.
+	// Metadata Optional metadata stored as-is on the created agent job. A JSON-encoded object string is also accepted; null is treated the same as omitting the field (empty metadata). Only honored by the single-run endpoints — when this object is an item of the run-async-many `inputs` list, `metadata` is ignored.
 	Metadata             *map[string]interface{} `json:"metadata,omitempty"`
 	AdditionalProperties map[string]interface{}  `json:"-"`
 }
@@ -852,19 +834,15 @@ type AgentRunAsyncManyRequest struct {
 
 	// MaxConcurrentJobs Optional cap on how many of these jobs run at once. The rest wait as pending and start as running jobs finish. Unset = no cap beyond the organization's concurrent job limit. An input that matches a job already in progress reuses that job, which keeps the cap it was started with.
 	MaxConcurrentJobs *int `json:"max_concurrent_jobs,omitempty"`
-
-	// Metadata Optional metadata put on every job this request creates, as a JSON object or JSON string. An input that matches an existing job reuses that job, which keeps the metadata it already has. Keys Roe manages (any `_roe` key, `batch_id`, `batch_metadata` and the grader keys) are left out without an error.
-	Metadata interface{} `json:"metadata,omitempty"`
 }
 
 // AgentStep defines model for AgentStep.
 type AgentStep struct {
-	AgentVersionId  string             `json:"agent_version_id"`
-	BaseAgentId     string             `json:"base_agent_id"`
-	Id              string             `json:"id"`
-	InputMapping    *map[string]string `json:"input_mapping,omitempty"`
-	Kind            string             `json:"kind"`
-	PolicyVersionId *string            `json:"policy_version_id,omitempty"`
+	AgentVersionId string             `json:"agent_version_id"`
+	BaseAgentId    string             `json:"base_agent_id"`
+	Id             string             `json:"id"`
+	InputMapping   *map[string]string `json:"input_mapping,omitempty"`
+	Kind           string             `json:"kind"`
 }
 
 // AgentTag Serializer for AgentTag model
@@ -922,9 +900,6 @@ type AgentVersion struct {
 
 	// SupportsMemory True when this engine has a built-in memory profile, so memory profiles can be configured on it. Independent of whether memory is currently switched on.
 	SupportsMemory *bool `json:"supports_memory,omitempty"`
-
-	// ToolCount Agent tools this version's connector sources give it: the APIs each selects, or all its connection offers when it selects none. Every tool is sent to the model on each turn, and models choose worse past about 40. Null in lists, and when a Custom MCP source selects no tools, as only its server knows how many it lists.
-	ToolCount *int `json:"tool_count,omitempty"`
 
 	// VersionName Version name for the agent version. Defaults to 'unnamed version' if not provided.
 	VersionName string `json:"version_name"`
@@ -1078,7 +1053,6 @@ type Condition struct {
 type Connection struct {
 	AccountLabel            *string                 `json:"account_label,omitempty"`
 	AuthConfig              *map[string]interface{} `json:"auth_config,omitempty"`
-	AutoTestReads           *bool                   `json:"auto_test_reads,omitempty"`
 	BrowserSessionExpiresAt *time.Time              `json:"browser_session_expires_at,omitempty"`
 	Config                  interface{}             `json:"config,omitempty"`
 
@@ -1104,11 +1078,9 @@ type Connection struct {
 
 	// Status * `active` - Active
 	// * `error` - Error
-	Status        *StatusEnum `json:"status,omitempty"`
-	UpdatedAt     *time.Time  `json:"updated_at,omitempty"`
-	User          *int        `json:"user,omitempty"`
-	VendorLogoUrl *string     `json:"vendor_logo_url,omitempty"`
-	VendorName    *string     `json:"vendor_name,omitempty"`
+	Status    *StatusEnum `json:"status,omitempty"`
+	UpdatedAt *time.Time  `json:"updated_at,omitempty"`
+	User      *int        `json:"user,omitempty"`
 }
 
 // ConnectionAuthenticationCheck defines model for ConnectionAuthenticationCheck.
@@ -1170,23 +1142,20 @@ type ConnectionList struct {
 
 	// Status * `active` - Active
 	// * `error` - Error
-	Status        *StatusEnum `json:"status,omitempty"`
-	UpdatedAt     *time.Time  `json:"updated_at,omitempty"`
-	User          *int        `json:"user,omitempty"`
-	VendorLogoUrl *string     `json:"vendor_logo_url,omitempty"`
-	VendorName    *string     `json:"vendor_name,omitempty"`
+	Status    *StatusEnum `json:"status,omitempty"`
+	UpdatedAt *time.Time  `json:"updated_at,omitempty"`
+	User      *int        `json:"user,omitempty"`
 }
 
 // ConnectionStep Calls one operation of a saved connection, such as an API lookup or a
 // Slack message. Credentials stay with the connection.
 type ConnectionStep struct {
-	ConnectionId      string             `json:"connection_id"`
-	ContinueOnFailure *bool              `json:"continue_on_failure,omitempty"`
-	Id                string             `json:"id"`
-	InputMapping      *map[string]string `json:"input_mapping,omitempty"`
-	Kind              string             `json:"kind"`
-	Operation         string             `json:"operation"`
-	SetupId           *string            `json:"setup_id,omitempty"`
+	ConnectionId string             `json:"connection_id"`
+	Id           string             `json:"id"`
+	InputMapping *map[string]string `json:"input_mapping,omitempty"`
+	Kind         string             `json:"kind"`
+	Operation    string             `json:"operation"`
+	SetupId      *string            `json:"setup_id,omitempty"`
 }
 
 // ConnectionUpdateConflictResponse Body of a 409 from update/replace; which fields are set depends on the cause.
@@ -1229,13 +1198,7 @@ type ConnectorMetadata struct {
 	DynamicInputTestFields []string                 `json:"dynamic_input_test_fields"`
 	Icon                   string                   `json:"icon"`
 	Id                     string                   `json:"id"`
-
-	// RequiresSetup Whether this connector's context sources must use a setup.
-	RequiresSetup bool `json:"requires_setup"`
-
-	// SignInConfigFields Config fields a connection must fill in before it can save a browser sign-in of a whole site; empty when the connector has none.
-	SignInConfigFields []string `json:"sign_in_config_fields"`
-	SupportsDelivery   bool     `json:"supports_delivery"`
+	SupportsDelivery       bool                     `json:"supports_delivery"`
 
 	// TestProvesCredentials Whether a passing connection test proves the credentials work, rather than only that the service answered.
 	TestProvesCredentials bool `json:"test_proves_credentials"`
@@ -1274,10 +1237,7 @@ type ConnectorTypeEnum string
 // Accepts full config, splits into config (DB) and auth (Secrets Manager).
 type CreateConnectionRequest struct {
 	AuthConfig *map[string]interface{} `json:"auth_config,omitempty"`
-
-	// AutoTestReads Let Roe send discovered GET reads that are on to the vendor on its own to test them. Off, each read waits until a person tests it.
-	AutoTestReads *bool                  `json:"auto_test_reads,omitempty"`
-	Config        map[string]interface{} `json:"config"`
+	Config     map[string]interface{}  `json:"config"`
 
 	// ConnectorType * `snowflake` - SNOWFLAKE
 	// * `s3` - S3
@@ -1549,40 +1509,6 @@ type InputField struct {
 	Required             *bool   `json:"required,omitempty"`
 }
 
-// JobGroupSummary The jobs of one workflow run or one support conversation, as one row.
-type JobGroupSummary struct {
-	// FailedCount How many of those jobs failed
-	FailedCount int `json:"failed_count"`
-
-	// Id Pass as `group_id` to list the group's jobs
-	Id openapi_types.UUID `json:"id"`
-
-	// JobCount The group's jobs for this job's agent
-	JobCount int `json:"job_count"`
-
-	// Kind What the group is: a workflow run or a support conversation
-	//
-	// * `workflow_run` - workflow_run
-	// * `conversation` - conversation
-	Kind KindEnum `json:"kind"`
-
-	// Label The workflow and short run ID ("Customer review · Run 7c2e91"), or the channel and ticket number ("Zendesk #4567")
-	Label string `json:"label"`
-
-	// Phase A conversation's phase: conversation, investigation_triggered, actioned or auto_closed
-	Phase     *string             `json:"phase"`
-	RunId     *openapi_types.UUID `json:"run_id"`
-	SessionId *openapi_types.UUID `json:"session_id"`
-
-	// StatusCode A workflow run's status code
-	StatusCode *int `json:"status_code"`
-
-	// SupportAgentId The support agent whose conversation it is
-	SupportAgentId *openapi_types.UUID `json:"support_agent_id"`
-	WorkflowId     *openapi_types.UUID `json:"workflow_id"`
-	WorkflowName   *string             `json:"workflow_name"`
-}
-
 // JobInput Serializer for individual job input data
 type JobInput struct {
 	// DataType The data type of the input
@@ -1600,10 +1526,6 @@ type JobInput struct {
 	// Value The input value
 	Value string `json:"value"`
 }
-
-// KindEnum * `workflow_run` - workflow_run
-// * `conversation` - conversation
-type KindEnum string
 
 // LifecycleEnum * `active` - Active
 // * `archived` - Archived
@@ -1626,10 +1548,7 @@ type ListAgentJob struct {
 	DurationMs     *int                    `json:"duration_ms,omitempty"`
 	Evaluation     *AgentJobEvaluation     `json:"evaluation,omitempty"`
 	FeedbackReview *AgentJobFeedbackNested `json:"feedback_review,omitempty"`
-
-	// Group The workflow run or support conversation this job belongs to, if any
-	Group *JobGroupSummary    `json:"group,omitempty"`
-	Id    *openapi_types.UUID `json:"id,omitempty"`
+	Id             *openapi_types.UUID     `json:"id,omitempty"`
 
 	// JobInputs List of input data provided to the agent job
 	JobInputs     *[]JobInput `json:"job_inputs,omitempty"`
@@ -1794,10 +1713,7 @@ type PatchedBaseAgentUpdateRequest struct {
 // handler. The serializer only does shape checks.
 type PatchedUpdateConnectionRequest struct {
 	AuthConfig *map[string]interface{} `json:"auth_config,omitempty"`
-
-	// AutoTestReads Let Roe send discovered GET reads that are on to the vendor on its own to test them. Off, each read waits until a person tests it. Turning it on tests them right away.
-	AutoTestReads *bool                   `json:"auto_test_reads,omitempty"`
-	Config        *map[string]interface{} `json:"config,omitempty"`
+	Config     *map[string]interface{} `json:"config,omitempty"`
 
 	// ConfirmInUse Save a config change that alters calls for agents or webhooks that already use the connection.
 	ConfirmInUse  *bool              `json:"confirm_in_use,omitempty"`
@@ -2037,13 +1953,9 @@ type StepRun struct {
 	Error         *string              `json:"error,omitempty"`
 	ExecutionPath interface{}          `json:"execution_path"`
 	FinishedAt    *time.Time           `json:"finished_at,omitempty"`
-	Id            *openapi_types.UUID  `json:"id,omitempty"`
 	Input         interface{}          `json:"input,omitempty"`
 	Output        interface{}          `json:"output,omitempty"`
-
-	// Retryable Whether this failed send can be retried on its own, without running the run's other steps again.
-	Retryable *bool      `json:"retryable,omitempty"`
-	StartedAt *time.Time `json:"started_at,omitempty"`
+	StartedAt     *time.Time           `json:"started_at,omitempty"`
 
 	// Status * `succeeded` - succeeded
 	// * `failed` - failed
@@ -2292,10 +2204,7 @@ type TestConnectionCredentialsRequest struct {
 // handler. The serializer only does shape checks.
 type UpdateConnectionRequest struct {
 	AuthConfig *map[string]interface{} `json:"auth_config,omitempty"`
-
-	// AutoTestReads Let Roe send discovered GET reads that are on to the vendor on its own to test them. Off, each read waits until a person tests it. Turning it on tests them right away.
-	AutoTestReads *bool                   `json:"auto_test_reads,omitempty"`
-	Config        *map[string]interface{} `json:"config,omitempty"`
+	Config     *map[string]interface{} `json:"config,omitempty"`
 
 	// ConfirmInUse Save a config change that alters calls for agents or webhooks that already use the connection.
 	ConfirmInUse  *bool              `json:"confirm_in_use,omitempty"`
@@ -2509,16 +2418,14 @@ type WorkflowVersion struct {
 
 // WorkflowVersionCreateRequest defines model for WorkflowVersionCreateRequest.
 type WorkflowVersionCreateRequest struct {
-	// BaseVersionId The version this definition was made from. When given, the save is refused if another version has become current since, so an older definition doesn't replace newer changes.
-	BaseVersionId *openapi_types.UUID       `json:"base_version_id,omitempty"`
-	Definition    WorkflowDefinitionRequest `json:"definition"`
-	Description   *string                   `json:"description,omitempty"`
-	VersionName   *string                   `json:"version_name,omitempty"`
+	Definition  WorkflowDefinitionRequest `json:"definition"`
+	Description *string                   `json:"description,omitempty"`
+	VersionName *string                   `json:"version_name,omitempty"`
 }
 
 // WorkflowVersionDetail defines model for WorkflowVersionDetail.
 type WorkflowVersionDetail struct {
-	// ConversionReasons Why a read-only version couldn't be converted to the block format; for another version, why any of its post actions can't become a final step.
+	// ConversionReasons Why a read-only version couldn't be converted to the block format.
 	ConversionReasons *[]string  `json:"conversion_reasons,omitempty"`
 	CreatedAt         *time.Time `json:"created_at,omitempty"`
 
@@ -2739,14 +2646,8 @@ type AgentsJobsListParams struct {
 	CreatedFrom     *time.Time `form:"created_from,omitempty" json:"created_from,omitempty"`
 	CreatedTo       *time.Time `form:"created_to,omitempty" json:"created_to,omitempty"`
 	ExcludeMetadata *string    `form:"exclude_metadata,omitempty" json:"exclude_metadata,omitempty"`
-
-	// GroupId Only this group's jobs (a workflow run or a support conversation).
-	GroupId *openapi_types.UUID `form:"group_id,omitempty" json:"group_id,omitempty"`
-
-	// Grouped One row per job group: a group's newest job for this agent stands in for its other jobs. Jobs outside a group are listed as usual.
-	Grouped   *bool   `form:"grouped,omitempty" json:"grouped,omitempty"`
-	JobId     *string `form:"job_id,omitempty" json:"job_id,omitempty"`
-	JobInputs *string `form:"job_inputs,omitempty" json:"job_inputs,omitempty"`
+	JobId           *string    `form:"job_id,omitempty" json:"job_id,omitempty"`
+	JobInputs       *string    `form:"job_inputs,omitempty" json:"job_inputs,omitempty"`
 
 	// Limit Maximum number of most-recent jobs to consider and count. Caps the reported total so pagination stays fast for agents with large job histories. Defaults to 100000; pass 0 for no cap (full count, slower).
 	Limit    *int    `form:"limit,omitempty" json:"limit,omitempty"`
@@ -3119,12 +3020,6 @@ type WorkflowsRetrieveParams struct {
 
 // WorkflowsPartialUpdateParams defines parameters for WorkflowsPartialUpdate.
 type WorkflowsPartialUpdateParams struct {
-	// OrganizationId Organization ID. This is required for access control. It can be provided via query or request body depending on the endpoint.
-	OrganizationId *openapi_types.UUID `form:"organization_id,omitempty" json:"organization_id,omitempty"`
-}
-
-// WorkflowsDuplicateCreateParams defines parameters for WorkflowsDuplicateCreate.
-type WorkflowsDuplicateCreateParams struct {
 	// OrganizationId Organization ID. This is required for access control. It can be provided via query or request body depending on the endpoint.
 	OrganizationId *openapi_types.UUID `form:"organization_id,omitempty" json:"organization_id,omitempty"`
 }
@@ -5598,9 +5493,6 @@ type ClientInterface interface {
 
 	WorkflowsPartialUpdate(ctx context.Context, workflowId openapi_types.UUID, params *WorkflowsPartialUpdateParams, body WorkflowsPartialUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// WorkflowsDuplicateCreate request
-	WorkflowsDuplicateCreate(ctx context.Context, workflowId openapi_types.UUID, params *WorkflowsDuplicateCreateParams, reqEditors ...RequestEditorFn) (*http.Response, error)
-
 	// WorkflowsRunsList request
 	WorkflowsRunsList(ctx context.Context, workflowId openapi_types.UUID, params *WorkflowsRunsListParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -6891,18 +6783,6 @@ func (c *Client) WorkflowsPartialUpdateWithBody(ctx context.Context, workflowId 
 
 func (c *Client) WorkflowsPartialUpdate(ctx context.Context, workflowId openapi_types.UUID, params *WorkflowsPartialUpdateParams, body WorkflowsPartialUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewWorkflowsPartialUpdateRequest(c.Server, workflowId, params, body)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-func (c *Client) WorkflowsDuplicateCreate(ctx context.Context, workflowId openapi_types.UUID, params *WorkflowsDuplicateCreateParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewWorkflowsDuplicateCreateRequest(c.Server, workflowId, params)
 	if err != nil {
 		return nil, err
 	}
@@ -8813,38 +8693,6 @@ func NewAgentsJobsListRequest(server string, agentId openapi_types.UUID, params 
 		if params.ExcludeMetadata != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "exclude_metadata", *params.ExcludeMetadata, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
-				return nil, err
-			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
-				return nil, err
-			} else {
-				for k, v := range parsed {
-					for _, v2 := range v {
-						queryValues.Add(k, v2)
-					}
-				}
-			}
-
-		}
-
-		if params.GroupId != nil {
-
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "group_id", *params.GroupId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
-				return nil, err
-			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
-				return nil, err
-			} else {
-				for k, v := range parsed {
-					for _, v2 := range v {
-						queryValues.Add(k, v2)
-					}
-				}
-			}
-
-		}
-
-		if params.Grouped != nil {
-
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "grouped", *params.Grouped, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
 				return nil, err
 			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
 				return nil, err
@@ -12412,62 +12260,6 @@ func NewWorkflowsPartialUpdateRequestWithBody(server string, workflowId openapi_
 	return req, nil
 }
 
-// NewWorkflowsDuplicateCreateRequest generates requests for WorkflowsDuplicateCreate
-func NewWorkflowsDuplicateCreateRequest(server string, workflowId openapi_types.UUID, params *WorkflowsDuplicateCreateParams) (*http.Request, error) {
-	var err error
-
-	var pathParam0 string
-
-	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "workflow_id", workflowId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
-	if err != nil {
-		return nil, err
-	}
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := fmt.Sprintf("/v1/workflows/%s/duplicate/", pathParam0)
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	if params != nil {
-		queryValues := queryURL.Query()
-
-		if params.OrganizationId != nil {
-
-			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "organization_id", *params.OrganizationId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
-				return nil, err
-			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
-				return nil, err
-			} else {
-				for k, v := range parsed {
-					for _, v2 := range v {
-						queryValues.Add(k, v2)
-					}
-				}
-			}
-
-		}
-
-		queryURL.RawQuery = queryValues.Encode()
-	}
-
-	req, err := http.NewRequest("POST", queryURL.String(), nil)
-	if err != nil {
-		return nil, err
-	}
-
-	return req, nil
-}
-
 // NewWorkflowsRunsListRequest generates requests for WorkflowsRunsList
 func NewWorkflowsRunsListRequest(server string, workflowId openapi_types.UUID, params *WorkflowsRunsListParams) (*http.Request, error) {
 	var err error
@@ -13324,9 +13116,6 @@ type ClientWithResponsesInterface interface {
 	WorkflowsPartialUpdateWithBodyWithResponse(ctx context.Context, workflowId openapi_types.UUID, params *WorkflowsPartialUpdateParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*WorkflowsPartialUpdateResponse, error)
 
 	WorkflowsPartialUpdateWithResponse(ctx context.Context, workflowId openapi_types.UUID, params *WorkflowsPartialUpdateParams, body WorkflowsPartialUpdateJSONRequestBody, reqEditors ...RequestEditorFn) (*WorkflowsPartialUpdateResponse, error)
-
-	// WorkflowsDuplicateCreateWithResponse request
-	WorkflowsDuplicateCreateWithResponse(ctx context.Context, workflowId openapi_types.UUID, params *WorkflowsDuplicateCreateParams, reqEditors ...RequestEditorFn) (*WorkflowsDuplicateCreateResponse, error)
 
 	// WorkflowsRunsListWithResponse request
 	WorkflowsRunsListWithResponse(ctx context.Context, workflowId openapi_types.UUID, params *WorkflowsRunsListParams, reqEditors ...RequestEditorFn) (*WorkflowsRunsListResponse, error)
@@ -15424,45 +15213,6 @@ func (r WorkflowsPartialUpdateResponse) StatusCode() int {
 	return 0
 }
 
-type WorkflowsDuplicateCreateResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	JSON201      *WorkflowDetail
-	JSON400      *struct {
-		union json.RawMessage
-	}
-	JSON404 *ErrorDetailResponse
-}
-type WorkflowsDuplicateCreate4000 map[string]WorkflowsDuplicateCreate_400_0_AdditionalProperties
-type WorkflowsDuplicateCreate40000 = []string
-type WorkflowsDuplicateCreate40001 = string
-type WorkflowsDuplicateCreate_400_0_AdditionalProperties struct {
-	union json.RawMessage
-}
-type WorkflowsDuplicateCreate4001 struct {
-	Detail string `json:"detail"`
-	Errors []struct {
-		Message string  `json:"message"`
-		StepId  *string `json:"step_id"`
-	} `json:"errors"`
-}
-
-// Status returns HTTPResponse.Status
-func (r WorkflowsDuplicateCreateResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r WorkflowsDuplicateCreateResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
 type WorkflowsRunsListResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -16589,15 +16339,6 @@ func (c *ClientWithResponses) WorkflowsPartialUpdateWithResponse(ctx context.Con
 		return nil, err
 	}
 	return ParseWorkflowsPartialUpdateResponse(rsp)
-}
-
-// WorkflowsDuplicateCreateWithResponse request returning *WorkflowsDuplicateCreateResponse
-func (c *ClientWithResponses) WorkflowsDuplicateCreateWithResponse(ctx context.Context, workflowId openapi_types.UUID, params *WorkflowsDuplicateCreateParams, reqEditors ...RequestEditorFn) (*WorkflowsDuplicateCreateResponse, error) {
-	rsp, err := c.WorkflowsDuplicateCreate(ctx, workflowId, params, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseWorkflowsDuplicateCreateResponse(rsp)
 }
 
 // WorkflowsRunsListWithResponse request returning *WorkflowsRunsListResponse
@@ -19584,48 +19325,6 @@ func ParseWorkflowsPartialUpdateResponse(rsp *http.Response) (*WorkflowsPartialU
 			return nil, err
 		}
 		response.JSON200 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
-		var dest struct {
-			union json.RawMessage
-		}
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON400 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
-		var dest ErrorDetailResponse
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON404 = &dest
-
-	}
-
-	return response, nil
-}
-
-// ParseWorkflowsDuplicateCreateResponse parses an HTTP response from a WorkflowsDuplicateCreateWithResponse call
-func ParseWorkflowsDuplicateCreateResponse(rsp *http.Response) (*WorkflowsDuplicateCreateResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &WorkflowsDuplicateCreateResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
-		var dest WorkflowDetail
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON201 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
 		var dest struct {
