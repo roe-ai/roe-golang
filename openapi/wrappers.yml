@@ -222,6 +222,11 @@ apis:
         wire_name: cache_failed_jobs
         go_type: '*bool'
         optional: true
+      - name: learnFromPastJobs
+        location: body
+        wire_name: learn_from_past_jobs
+        go_type: '*bool'
+        optional: true
     - kind: body
       method_name: Replace
       docstring: replaces an agent.
@@ -247,6 +252,11 @@ apis:
       - name: cacheFailedJobs
         location: body
         wire_name: cache_failed_jobs
+        go_type: '*bool'
+        optional: true
+      - name: learnFromPastJobs
+        location: body
+        wire_name: learn_from_past_jobs
         go_type: '*bool'
         optional: true
     - kind: body

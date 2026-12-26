@@ -5,6 +5,53 @@ All notable changes to the Roe Go SDK will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.18] - 2026-12-25
+
+Built from roe-main release `1-1-12`.
+
+### Added
+
+- Model `CustomerReplySettings`.
+- Model `EntityTypeEnum`.
+- Model `GateOutcomeEnum`.
+- Model `OnEnum`.
+- Model `WebsiteSignIn`.
+- Model `WebsiteSignInStatusEnum`.
+- Model `WorkflowRunWaiting`.
+- Optional field `entity_type` on `AgentInputDefinition`.
+- Required field `supports_lessons` on `AgentVersion`.
+- Optional field `customer_reply` on `ApprovalBlock`.
+- Optional field `source` on `ApprovalBlock`.
+- Required field `learn_from_past_jobs` on `BaseAgent`.
+- Required field `lessons_require_confirm` on `BaseAgent`.
+- Optional field `learn_from_past_jobs` on `BaseAgentUpdateRequest`.
+- Optional field `lessons_require_confirm` on `BaseAgentUpdateRequest`.
+- Required field `apis_broken` on `Connection`.
+- Required field `apis_discovery_run` on `Connection`.
+- Required field `apis_going_away` on `Connection`.
+- Required field `apis_on_stand_in` on `Connection`.
+- Required field `apis_used` on `Connection`.
+- Required field `discovery_run` on `Connection`.
+- Required field `website_sign_in` on `Connection`.
+- Required field `apis_broken` on `ConnectionList`.
+- Required field `apis_going_away` on `ConnectionList`.
+- Required field `apis_on_stand_in` on `ConnectionList`.
+- Required field `apis_used` on `ConnectionList`.
+- Value `customer_reply` on enum `GateKind`.
+- Value `sign_in_required` on enum `HealthEnum`.
+- Required field `case_outcome` on `JobGroupSummary`.
+- Required field `verdict` on `JobGroupSummary`.
+- Optional field `learn_from_past_jobs` on `PatchedBaseAgentUpdateRequest`.
+- Optional field `lessons_require_confirm` on `PatchedBaseAgentUpdateRequest`.
+- Optional field `proves_credentials` on `TestConnection`.
+- Required field `waiting` on `WorkflowRun`.
+- Required field `waiting` on `WorkflowRunDetail`.
+
+### Changed
+
+- **Breaking.** New required parameter `learnFromPastJobs` (`*bool`) on `client.Agents.Replace`.
+- **Breaking.** New required parameter `learnFromPastJobs` (`*bool`) on `client.Agents.Update`.
+
 ## [1.3.17] - 2026-12-12
 
 Built from roe-main release `1-1-10`.

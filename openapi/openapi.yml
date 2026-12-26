@@ -792,8 +792,8 @@ paths:
                         description: Text to process
                         data_type: text/plain
                       engine_config:
-                        model: gpt-4
-                        temperature: '0.7'
+                        model: gpt-6.2-sol
+                        temperature: '0.0'
                       created_at: '2024-01-15T10:30:00Z'
                       readonly: false
           description: Successfully retrieved list of agent versions.
@@ -857,8 +857,8 @@ paths:
                       description: Text to process
                       data_type: text/plain
                     engine_config:
-                      model: gpt-4
-                      temperature: '0.5'
+                      model: gpt-6.2-sol
+                      temperature: '0.0'
                     created_at: '2024-01-16T14:20:00Z'
                     readonly: false
                     engine_class_id: openai_chat
@@ -1186,7 +1186,7 @@ paths:
                       accepts_multiple_files: null
                     engine_config:
                       text: ${text}
-                      model: gpt-5.5-2026-04-23
+                      model: gpt-6.1-terra
                       instruction: Process the text
                       temperature: '0.0'
                       output_schema: '{"type":"string","description":"The result"}'
@@ -1288,6 +1288,7 @@ paths:
         schema:
           type: boolean
         description: Set true to receive a Content-Disposition attachment header.
+          Files that browsers can't open safely, and PDFs, always have one.
       - in: path
         name: resource_id
         schema:
@@ -1305,8 +1306,9 @@ paths:
               schema:
                 type: string
                 format: binary
-          description: File bytes. The actual Content-Type matches the stored file
-            (image, html, video, ...).
+          description: File bytes. The Content-Type is the stored file's (image, html,
+            video, ...), or text/plain or application/octet-stream for a type that
+            browsers can't open safely.
         '206':
           content:
             application/octet-stream:
@@ -1488,7 +1490,10 @@ paths:
       operationId: agents_jobs_delete_data_create
       description: Delete uploaded inputs from S3, sanitize stored blob data (outputs,
         steps, logs, trace), and delete workflow artifacts for an agent job without
-        removing DB metadata.
+        removing DB metadata. Purging a workflow run's first job ends any approval
+        the run still waits on as expired and deletes the copies of the run's data
+        its approvals keep. It is refused while the run waits on a customer's reply
+        or still runs the steps an approval let through.
       summary: Delete agent job data
       parameters:
       - in: path
@@ -5112,6 +5117,24 @@ components:
         accepts_multiple_files:
           type: boolean
           description: Whether this input accepts multiple files
+        entity_type:
+          description: |-
+            The kind of entity this input identifies, from one list for every agent, so lessons about the same merchant or phone are found by its ID. Null: the input identifies no entity. Left out while undecided: on engines that support memory, a model guesses it in the background shortly after the agent or version is created.
+
+            * `merchant` - merchant
+            * `customer` - customer
+            * `company` - company
+            * `person` - person
+            * `phone` - phone
+            * `email` - email
+            * `domain` - domain
+            * `address` - address
+            * `payment_method` - payment_method
+            * `device` - device
+            * `ip_address` - ip_address
+          oneOf:
+          - $ref: '#/components/schemas/EntityTypeEnum'
+          - type: 'null'
       required:
       - data_type
       - description
@@ -5578,6 +5601,11 @@ components:
           description: True when this engine has a built-in memory profile, so memory
             profiles can be configured on it. Independent of whether memory is currently
             switched on.
+        supports_lessons:
+          type: boolean
+          readOnly: true
+          description: True when this engine learns lessons from feedback; other engines
+            keep memories.
         input_definitions:
           type: array
           items:
@@ -5628,6 +5656,7 @@ components:
       - organization_id
       - post_actions
       - readonly
+      - supports_lessons
       - supports_memory
       - tool_count
       - version_name
@@ -5649,7 +5678,9 @@ components:
           description: List of input definitions for this agent version. Engines with
             fixed job inputs (the policy-aware investigation engines) accept only
             the keys they declare; any additional key is rejected. Per-case detail
-            belongs inside the value of an accepted field, which is free text.
+            belongs inside the value of an accepted field, which is free text. Each
+            may carry an entity_type (see AgentInputDefinition); left out, Roe marks
+            it in the background on engines that support memory.
         engine_config:
           description: Engine configuration as a dictionary of string key-value pairs.
         post_actions:
@@ -5682,7 +5713,9 @@ components:
       - error
     ApprovalBlock:
       additionalProperties: false
-      description: Steps that run once someone approves the agent step just before.
+      description: |-
+        Steps that run once the gate opens on an agent step's result: the step
+        just before, or the one ``source`` names.
       properties:
         id:
           maxLength: 200
@@ -5695,6 +5728,18 @@ components:
         approval:
           $ref: '#/components/schemas/GateKind'
           default: manual
+        source:
+          anyOf:
+          - maxLength: 200
+            pattern: ^[A-Za-z_]\w*$
+            type: string
+          - type: 'null'
+          default: null
+        customer_reply:
+          anyOf:
+          - $ref: '#/components/schemas/CustomerReplySettings'
+          - type: 'null'
+          default: null
         steps:
           items:
             discriminator:
@@ -5764,6 +5809,19 @@ components:
         cache_failed_jobs:
           type: boolean
           description: Whether to cache failed jobs for this agent.
+        learn_from_past_jobs:
+          type: boolean
+          readOnly: true
+          description: 'Whether the agent learns from its past jobs, for example which
+            sellers share a phone. Off: it gets no lessons found in past jobs. Default
+            true.'
+        lessons_require_confirm:
+          type: boolean
+          readOnly: true
+          description: Whether lessons the agent learns from feedback will wait for
+            a person to confirm them before the agent uses them; it has no effect
+            yet. Only an organization admin, or an API key an admin created, can change
+            it. Default false.
         organization_id:
           type: string
           format: uuid
@@ -5814,6 +5872,8 @@ components:
       - engine_name
       - id
       - job_count
+      - learn_from_past_jobs
+      - lessons_require_confirm
       - most_recent_job
       - name
       - organization_id
@@ -5849,7 +5909,9 @@ components:
           description: Input definitions for the first version. Engines with fixed
             job inputs (the policy-aware investigation engines) accept only the keys
             they declare; any additional key is rejected. Per-case detail belongs
-            inside the value of an accepted field, which is free text.
+            inside the value of an accepted field, which is free text. Each may carry
+            an entity_type (see AgentInputDefinition); left out, Roe marks it in the
+            background on engines that support memory.
         engine_config:
           description: Engine configuration for the first version.
       required:
@@ -5869,6 +5931,17 @@ components:
         cache_failed_jobs:
           type: boolean
           description: Whether to cache failed jobs for this agent.
+        learn_from_past_jobs:
+          type: boolean
+          description: 'Whether the agent learns from its past jobs, for example which
+            sellers share a phone. Off: it gets no lessons found in past jobs. Default
+            true.'
+        lessons_require_confirm:
+          type: boolean
+          description: Whether lessons the agent learns from feedback will wait for
+            a person to confirm them before the agent uses them; it has no effect
+            yet. Only an organization admin, or an API key an admin created, can change
+            it. Default false.
     ColorEnum:
       enum:
       - blue
@@ -5914,7 +5987,7 @@ components:
         Serializer for Connection model.
         Returns:
         - config: Non-sensitive config from DB
-        - auth_config: Manual credentials, or safe metadata for managed Zendesk OAuth
+        - auth_config: Public auth metadata and *_configured indicators (never secrets)
       properties:
         id:
           type: string
@@ -5964,12 +6037,39 @@ components:
           - 'null'
           format: date-time
           readOnly: true
+        website_sign_in:
+          oneOf:
+          - $ref: '#/components/schemas/WebsiteSignIn'
+          - type: 'null'
+          readOnly: true
+          description: The sign-in Roe keeps for a connection that signs in to the
+            vendor's website; null for other connections.
         status:
           $ref: '#/components/schemas/StatusEnum'
         health:
           allOf:
           - $ref: '#/components/schemas/HealthEnum'
           readOnly: true
+        apis_going_away:
+          type: integer
+          readOnly: true
+          description: How many of its APIs that are on the vendor says are going
+            away. Turning one off ends its notice.
+        apis_broken:
+          type: integer
+          readOnly: true
+          description: How many of its APIs that are on fail when agents use them,
+            with no stand-in answering for them.
+        apis_on_stand_in:
+          type: integer
+          readOnly: true
+          description: How many of its hand-coded reads that are on are broken, with
+            a stand-in from the vendor's spec answering for them.
+        apis_used:
+          type: boolean
+          readOnly: true
+          description: Whether agents have used any of its APIs that are on, so their
+            health says more than a check of the connection that never ran.
         last_verified_at:
           type:
           - string
@@ -5996,6 +6096,22 @@ components:
           type: boolean
         lifecycle:
           $ref: '#/components/schemas/LifecycleEnum'
+        discovery_run:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          readOnly: true
+          description: The discovery run that found the way the connection signs in,
+            or null when it signs in another way.
+        apis_discovery_run:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          readOnly: true
+          description: The discovery run the connection's APIs last came from, or
+            null when Roe didn't discover them.
         created_at:
           type: string
           format: date-time
@@ -6006,6 +6122,11 @@ components:
           readOnly: true
       required:
       - account_label
+      - apis_broken
+      - apis_discovery_run
+      - apis_going_away
+      - apis_on_stand_in
+      - apis_used
       - auth_config
       - browser_session_expires_at
       - connector_display_name
@@ -6013,6 +6134,7 @@ components:
       - created_at
       - credentials_configured
       - credentials_expire_at
+      - discovery_run
       - dynamic_input_test_disabled_reason
       - dynamic_inputs
       - health
@@ -6024,6 +6146,7 @@ components:
       - user
       - vendor_logo_url
       - vendor_name
+      - website_sign_in
     ConnectionAuthenticationCheck:
       type: object
       properties:
@@ -6113,6 +6236,26 @@ components:
           allOf:
           - $ref: '#/components/schemas/HealthEnum'
           readOnly: true
+        apis_going_away:
+          type: integer
+          readOnly: true
+          description: How many of its APIs that are on the vendor says are going
+            away. Turning one off ends its notice.
+        apis_broken:
+          type: integer
+          readOnly: true
+          description: How many of its APIs that are on fail when agents use them,
+            with no stand-in answering for them.
+        apis_on_stand_in:
+          type: integer
+          readOnly: true
+          description: How many of its hand-coded reads that are on are broken, with
+            a stand-in from the vendor's spec answering for them.
+        apis_used:
+          type: boolean
+          readOnly: true
+          description: Whether agents have used any of its APIs that are on, so their
+            health says more than a check of the connection that never ran.
         last_verified_at:
           type:
           - string
@@ -6151,6 +6294,10 @@ components:
           readOnly: true
       required:
       - account_label
+      - apis_broken
+      - apis_going_away
+      - apis_on_stand_in
+      - apis_used
       - connector_display_name
       - connector_type
       - created_at
@@ -6638,6 +6785,41 @@ components:
           description: The complete file set for this new version.
       required:
       - files
+    CustomerReplySettings:
+      additionalProperties: false
+      description: Where a customer_reply gate waits, and when it stops waiting.
+      properties:
+        conversation_id:
+          type: string
+        support_agent_id:
+          type: string
+        case_data:
+          additionalProperties:
+            type: string
+          type: object
+        wait_days:
+          default: 7
+          maximum: 90
+          minimum: 1
+          type: integer
+        round_limit:
+          default: 3
+          maximum: 10
+          minimum: 1
+          type: integer
+        keep_waiting:
+          items:
+            type: string
+          type: array
+        undecided_verdict:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+      required:
+      - conversation_id
+      - support_agent_id
+      type: object
     DependentAgentInfo:
       type: object
       description: An agent version that references a policy (see get_agents_using_policy).
@@ -6702,6 +6884,32 @@ components:
       - id
       - fields
       type: object
+    EntityTypeEnum:
+      enum:
+      - merchant
+      - customer
+      - company
+      - person
+      - phone
+      - email
+      - domain
+      - address
+      - payment_method
+      - device
+      - ip_address
+      type: string
+      description: |-
+        * `merchant` - merchant
+        * `customer` - customer
+        * `company` - company
+        * `person` - person
+        * `phone` - phone
+        * `email` - email
+        * `domain` - domain
+        * `address` - address
+        * `payment_method` - payment_method
+        * `device` - device
+        * `ip_address` - ip_address
     ErrorDetailResponse:
       type: object
       description: 'DRF default error body: NotFound, PermissionDenied, Http404, etc.'
@@ -6764,12 +6972,28 @@ components:
       type: object
     GateKind:
       description: |-
-        What opens a gate: an org admin's explicit approval (manual) or the
-        reviewer's verdict decision on the source agent's result (feedback).
+        What opens a gate: an org admin's explicit approval (manual), the
+        reviewer's verdict decision on the source agent's result (feedback), or a
+        customer's case decided over a support conversation (customer_reply).
       enum:
       - manual
       - feedback
+      - customer_reply
       type: string
+    GateOutcomeEnum:
+      enum:
+      - resolved
+      - no_response
+      - round_limit
+      - cancelled
+      - expired
+      type: string
+      description: |-
+        * `resolved` - resolved
+        * `no_response` - no_response
+        * `round_limit` - round_limit
+        * `cancelled` - cancelled
+        * `expired` - expired
     GenerateSkillSetVersionRequest:
       type: object
       description: |-
@@ -6845,6 +7069,7 @@ components:
     HealthEnum:
       enum:
       - connecting
+      - sign_in_required
       - expired
       - needs_attention
       - failed
@@ -6853,6 +7078,7 @@ components:
       type: string
       description: |-
         * `connecting` - Connecting
+        * `sign_in_required` - Sign-in required
         * `expired` - Expired
         * `needs_attention` - Needs attention
         * `failed` - Failed
@@ -6968,7 +7194,7 @@ components:
             * `conversation` - conversation
         label:
           type: string
-          description: 'The workflow and short run ID ("Customer review · Run 7c2e91"),
+          description: 'The workflow and short run ID ("Customer review · Run 7c2e91d4"),
             or the channel and ticket number ("Zendesk #4567")'
         job_count:
           type: integer
@@ -6981,6 +7207,24 @@ components:
           - integer
           - 'null'
           description: A workflow run's status code
+        verdict:
+          type:
+          - string
+          - 'null'
+          description: A workflow run's final verdict, once the wait for customer
+            reply its result comes from has ended
+        case_outcome:
+          description: |-
+            How the case of the wait for customer reply a workflow run's result comes from ended. Null while it waits, for runs without one, and for conversations.
+
+            * `resolved` - resolved
+            * `no_response` - no_response
+            * `round_limit` - round_limit
+            * `cancelled` - cancelled
+            * `expired` - expired
+          oneOf:
+          - $ref: '#/components/schemas/GateOutcomeEnum'
+          - type: 'null'
         phase:
           type:
           - string
@@ -7013,6 +7257,7 @@ components:
           format: uuid
           description: The support agent whose conversation it is
       required:
+      - case_outcome
       - failed_count
       - id
       - job_count
@@ -7023,6 +7268,7 @@ components:
       - session_id
       - status_code
       - support_agent_id
+      - verdict
       - workflow_id
       - workflow_name
     JobInput:
@@ -7207,6 +7453,16 @@ components:
       - append
       - combine
       type: string
+    OnEnum:
+      enum:
+      - approval
+      - review
+      - customer_reply
+      type: string
+      description: |-
+        * `approval` - approval
+        * `review` - review
+        * `customer_reply` - customer_reply
     OperatorEnum:
       enum:
       - equals
@@ -7517,6 +7773,17 @@ components:
         cache_failed_jobs:
           type: boolean
           description: Whether to cache failed jobs for this agent.
+        learn_from_past_jobs:
+          type: boolean
+          description: 'Whether the agent learns from its past jobs, for example which
+            sellers share a phone. Off: it gets no lessons found in past jobs. Default
+            true.'
+        lessons_require_confirm:
+          type: boolean
+          description: Whether lessons the agent learns from feedback will wait for
+            a person to confirm them before the agent uses them; it has no effect
+            yet. Only an organization admin, or an API key an admin created, can change
+            it. Default false.
     PatchedUpdateConnectionRequest:
       type: object
       description: |-
@@ -8475,6 +8742,10 @@ components:
           format: date-time
         checks:
           $ref: '#/components/schemas/ConnectionAuthenticationChecks'
+        proves_credentials:
+          type: boolean
+          description: False when a pass shows only that the service answered, not
+            that the credentials work. True when there are none to check.
       required:
       - message
       - success
@@ -8705,6 +8976,39 @@ components:
       - display_name
       - email
       - id
+    WebsiteSignIn:
+      type: object
+      properties:
+        status:
+          allOf:
+          - $ref: '#/components/schemas/WebsiteSignInStatusEnum'
+          description: |-
+            needs_person when Roe can't sign back in on its own.
+
+            * `ready` - Ready
+            * `signing_in` - Signing in
+            * `signed_out` - Signed out
+            * `needs_person` - Needs a person
+        site:
+          type: string
+        reason:
+          type: string
+      required:
+      - reason
+      - site
+      - status
+    WebsiteSignInStatusEnum:
+      enum:
+      - ready
+      - signing_in
+      - signed_out
+      - needs_person
+      type: string
+      description: |-
+        * `ready` - Ready
+        * `signing_in` - Signing in
+        * `signed_out` - Signed out
+        * `needs_person` - Needs a person
     Workflow:
       type: object
       properties:
@@ -8915,11 +9219,25 @@ components:
           - 'null'
           format: uuid
         status:
-          $ref: '#/components/schemas/WorkflowRunStatusEnum'
+          allOf:
+          - $ref: '#/components/schemas/WorkflowRunStatusEnum'
+          description: |-
+            A run paused at a gate is running until the part after the gate finishes; waiting says what it waits on.
+
+            * `pending` - pending
+            * `running` - running
+            * `succeeded` - succeeded
+            * `failed` - failed
+            * `cancelled` - cancelled
         error_message:
           type:
           - string
           - 'null'
+        waiting:
+          oneOf:
+          - $ref: '#/components/schemas/WorkflowRunWaiting'
+          - type: 'null'
+          description: 'Set while a gate holds part of the run: what it waits on.'
         created_at:
           type: string
           format: date-time
@@ -8929,6 +9247,7 @@ components:
       - id
       - status
       - version_id
+      - waiting
       - workflow_id
     WorkflowRunBatch:
       type: object
@@ -8991,11 +9310,25 @@ components:
           - 'null'
           format: uuid
         status:
-          $ref: '#/components/schemas/WorkflowRunStatusEnum'
+          allOf:
+          - $ref: '#/components/schemas/WorkflowRunStatusEnum'
+          description: |-
+            A run paused at a gate is running until the part after the gate finishes; waiting says what it waits on.
+
+            * `pending` - pending
+            * `running` - running
+            * `succeeded` - succeeded
+            * `failed` - failed
+            * `cancelled` - cancelled
         error_message:
           type:
           - string
           - 'null'
+        waiting:
+          oneOf:
+          - $ref: '#/components/schemas/WorkflowRunWaiting'
+          - type: 'null'
+          description: 'Set while a gate holds part of the run: what it waits on.'
         created_at:
           type: string
           format: date-time
@@ -9005,7 +9338,10 @@ components:
           - array
           - 'null'
           items: {}
-          description: The result step's output, once the run has finished.
+          description: 'The result step''s output, once the run has finished. When
+            the result is a Wait for customer reply step: the final review plus how
+            the wait ended (outcome) once the case is decided, or the review it waits
+            on when the case never went to the customer.'
         steps:
           type: array
           items:
@@ -9019,6 +9355,7 @@ components:
       - status
       - steps
       - version_id
+      - waiting
       - workflow_id
     WorkflowRunStatusEnum:
       enum:
@@ -9034,6 +9371,44 @@ components:
         * `succeeded` - succeeded
         * `failed` - failed
         * `cancelled` - cancelled
+    WorkflowRunWaiting:
+      type: object
+      properties:
+        'on':
+          allOf:
+          - $ref: '#/components/schemas/OnEnum'
+          description: |-
+            What the run waits on: a person's approval, a reviewer's verdict, or a customer's reply.
+
+            * `approval` - approval
+            * `review` - review
+            * `customer_reply` - customer_reply
+        since:
+          type: string
+          format: date-time
+          description: When it started waiting.
+        gate_id:
+          type: string
+          format: uuid
+          description: The gate holding the run.
+        session_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: 'For a customer reply: the support conversation, once it exists.'
+        support_agent_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: 'For a customer reply: the support agent handling the conversation.'
+      required:
+      - gate_id
+      - 'on'
+      - session_id
+      - since
+      - support_agent_id
     WorkflowVersion:
       type: object
       properties:
